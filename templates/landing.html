@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interview Helper AI - Master Your Interview Skills</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #F8FAFC;
+            --bg-secondary: #FFFFFF;
+            --text-primary: #0F172A;
+            --text-secondary: #64748B;
+            --border-color: #E2E8F0;
+        }
+
+        html[data-theme="dark"] {
+            --bg-primary: #0F172A;
+            --bg-secondary: #1E293B;
+            --text-primary: #F1F5F9;
+            --text-secondary: #94A3B8;
+            --border-color: #334155;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        /* Animated text reveal */
+        @keyframes slideInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeInScale {
+            from {
+                opacity: 0;
+                transform: scale(0.95);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        @keyframes slideInLeft {
+            from {
+                opacity: 0;
+                transform: translateX(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        @keyframes slideInRight {
+            from {
+                opacity: 0;
+                transform: translateX(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+
+        @keyframes gradientShift {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+
+        @keyframes glowPulse {
+            0%, 100% { 
+                text-shadow: 0 0 10px rgba(79, 70, 229, 0.3);
+                filter: brightness(1);
+            }
+            50% { 
+                text-shadow: 0 0 20px rgba(79, 70, 229, 0.5);
+                filter: brightness(1.05);
+            }
+        }
+
+        .hero-title {
+            animation: slideInUp 0.8s ease-out forwards;
+            background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 50%, #db2777 100%);
+            background-size: 200% 200%;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: slideInUp 0.8s ease-out, gradientShift 6s ease-in-out infinite, glowPulse 3s ease-in-out infinite;
+        }
+
+        .hero-subtitle {
+            animation: slideInUp 0.8s ease-out 0.2s forwards;
+            opacity: 0;
+        }
+
+        .hero-cta {
+            animation: slideInUp 0.8s ease-out 0.4s forwards;
+            opacity: 0;
+        }
+
+        .feature-card {
+            animation: fadeInScale 0.6s ease-out forwards;
+            opacity: 0;
+            transition: all 0.3s ease;
+        }
+
+        .feature-card:nth-child(1) { animation-delay: 0.5s; }
+        .feature-card:nth-child(2) { animation-delay: 0.6s; }
+        .feature-card:nth-child(3) { animation-delay: 0.7s; }
+        .feature-card:nth-child(4) { animation-delay: 0.8s; }
+        .feature-card:nth-child(5) { animation-delay: 0.9s; }
+        .feature-card:nth-child(6) { animation-delay: 1s; }
+
+        .feature-card:hover {
+            transform: translateY(-6px) scale(1.02);
+            box-shadow: 0 20px 30px rgba(79, 70, 229, 0.15);
+        }
+
+        .step-number {
+            animation: fadeInScale 0.6s ease-out forwards;
+            opacity: 0;
+        }
+
+        .step-number:nth-child(1) { animation-delay: 1.2s; }
+        .step-number:nth-child(2) { animation-delay: 1.3s; }
+        .step-number:nth-child(3) { animation-delay: 1.4s; }
+        .step-number:nth-child(4) { animation-delay: 1.5s; }
+
+        .floating-icon {
+            animation: float 3s ease-in-out infinite;
+        }
+
+        .icon-1 { animation-delay: 0s; }
+        .icon-2 { animation-delay: 0.5s; }
+        .icon-3 { animation-delay: 1s; }
+
+        [data-theme="dark"] .bg-white {
+            background-color: #1e293b !important;
+        }
+
+        [data-theme="dark"] .bg-slate-50 {
+            background-color: #0f172a !important;
+        }
+
+        [data-theme="dark"] .text-slate-900,
+        [data-theme="dark"] .text-gray-900 {
+            color: #f1f5f9 !important;
+        }
+
+        [data-theme="dark"] .text-slate-600,
+        [data-theme="dark"] .text-gray-600 {
+            color: #cbd5e1 !important;
+        }
+
+        [data-theme="dark"] .border-slate-200 {
+            border-color: #475569 !important;
+        }
+
+        [data-theme="dark"] .shadow-lg {
+            box-shadow: 0 10px 15px rgba(0, 0, 0, 0.3) !important;
+        }
+
+        [data-theme="dark"] header {
+            background-color: #1e293b !important;
+            border-color: #475569 !important;
+        }
+
+        .gradient-text {
+            background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(79, 70, 229, 0.4);
+        }
+    </style>
+</head>
+<body class="min-h-screen overflow-x-hidden">
+    <!-- Header -->
+    <header class="fixed top-0 w-full bg-white border-b border-slate-200 z-50 backdrop-blur-md bg-opacity-80">
+        <div class="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-gradient-to-br from-indigo-600 to-purple-600 rounded-lg flex items-center justify-center text-white font-bold">
+                    AI
+                </div>
+                <h1 class="text-xl font-bold gradient-text">PrepPilot</h1>
+            </div>
+            <button id="themeTglBtn" class="px-3 py-2 rounded-lg text-sm hover:bg-slate-100 transition" title="Toggle dark/light mode">
+                🌙
+            </button>
+        </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section class="pt-32 pb-20 px-6 relative overflow-hidden">
+        <!-- Animated background elements -->
+        <div class="absolute top-20 left-10 w-96 h-96 bg-indigo-200 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-blob"></div>
+        <div class="absolute top-40 right-10 w-96 h-96 bg-purple-200 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-blob animation-delay-2000"></div>
+        
+        <div class="max-w-4xl mx-auto text-center relative z-10">
+            <h1 class="text-6xl md:text-7xl font-bold mb-6 leading-tight hero-title">
+                Master Your Interview Skills
+            </h1>
+            <p class="text-xl md:text-2xl text-slate-600 mb-8 hero-subtitle">
+                Practice with AI-powered interviews, get instant feedback, and land your dream job
+            </p>
+            <div class="hero-cta flex flex-col sm:flex-row gap-4 justify-center">
+                <a href="/interview" class="btn-primary text-white px-8 py-4 rounded-xl font-semibold text-lg">
+                    Start Practicing Now
+                </a>
+                <a href="#features" class="px-8 py-4 border-2 border-indigo-600 text-indigo-600 rounded-xl font-semibold hover:bg-indigo-50 transition">
+                    Learn More
+                </a>
+            </div>
+        </div>
+
+        <!-- Floating decorative elements -->
+        <div class="absolute bottom-10 left-20 floating-icon icon-1 text-4xl opacity-20">🎤</div>
+        <div class="absolute bottom-32 right-20 floating-icon icon-2 text-4xl opacity-20">📹</div>
+        <div class="absolute top-40 right-1/4 floating-icon icon-3 text-4xl opacity-20">✨</div>
+    </section>
+
+    <!-- Features Section -->
+    <section id="features" class="py-20 px-6 bg-slate-50">
+        <div class="max-w-7xl mx-auto">
+            <div class="text-center mb-16">
+                <h2 class="text-4xl md:text-5xl font-bold mb-4 gradient-text">Powerful Features</h2>
+                <p class="text-xl text-slate-600 max-w-2xl mx-auto">Everything you need to ace your interviews</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                <!-- Feature 1 -->
+                <div class="feature-card bg-white p-8 rounded-2xl border border-slate-200 shadow-lg">
+                    <div class="text-4xl mb-4">🎯</div>
+                    <h3 class="text-xl font-bold mb-3">Role-Specific Questions</h3>
+                    <p class="text-slate-600">Get AI-generated questions tailored to your target position and experience level</p>
+                </div>
+
+                <!-- Feature 2 -->
+                <div class="feature-card bg-white p-8 rounded-2xl border border-slate-200 shadow-lg">
+                    <div class="text-4xl mb-4">⚡</div>
+                    <h3 class="text-xl font-bold mb-3">Instant Feedback</h3>
+                    <p class="text-slate-600">Receive detailed AI analysis of your responses with actionable improvements</p>
+                </div>
+
+                <!-- Feature 3 -->
+                <div class="feature-card bg-white p-8 rounded-2xl border border-slate-200 shadow-lg">
+                    <div class="text-4xl mb-4">📊</div>
+                    <h3 class="text-xl font-bold mb-3">Professional Reports</h3>
+                    <p class="text-slate-600">Export comprehensive PDF reports with question-by-question analysis</p>
+                </div>
+
+                <!-- Feature 4 -->
+                <div class="feature-card bg-white p-8 rounded-2xl border border-slate-200 shadow-lg">
+                    <div class="text-4xl mb-4">🎤</div>
+                    <h3 class="text-xl font-bold mb-3">Multiple Formats</h3>
+                    <p class="text-slate-600">Practice with audio, video, or text-based interviews based on your preference</p>
+                </div>
+
+                <!-- Feature 5 -->
+                <div class="feature-card bg-white p-8 rounded-2xl border border-slate-200 shadow-lg">
+                    <div class="text-4xl mb-4">👁️</div>
+                    <h3 class="text-xl font-bold mb-3">Nonverbal Analysis</h3>
+                    <p class="text-slate-600">Monitor your body language, eye contact, and presentation style in real-time</p>
+                </div>
+
+                <!-- Feature 6 -->
+                <div class="feature-card bg-white p-8 rounded-2xl border border-slate-200 shadow-lg">
+                    <div class="text-4xl mb-4">⚙️</div>
+                    <h3 class="text-xl font-bold mb-3">Customizable Training</h3>
+                    <p class="text-slate-600">Adjust difficulty levels and question counts to match your prep needs</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- How It Works -->
+    <section class="py-20 px-6">
+        <div class="max-w-7xl mx-auto">
+            <div class="text-center mb-16">
+                <h2 class="text-4xl md:text-5xl font-bold mb-4">How It Works</h2>
+                <p class="text-xl text-slate-600">Get started in 4 simple steps</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
+                <!-- Step 1 -->
+                <div class="text-center">
+                    <div class="step-number w-16 h-16 bg-gradient-to-br from-indigo-600 to-purple-600 text-white rounded-full flex items-center justify-center text-3xl font-bold mx-auto mb-6">
+                        1
+                    </div>
+                    <h3 class="text-xl font-bold mb-2">Choose Settings</h3>
+                    <p class="text-slate-600">Select your role, difficulty, and interview format</p>
+                </div>
+
+                <!-- Step 2 -->
+                <div class="text-center">
+                    <div class="step-number w-16 h-16 bg-gradient-to-br from-indigo-600 to-purple-600 text-white rounded-full flex items-center justify-center text-3xl font-bold mx-auto mb-6">
+                        2
+                    </div>
+                    <h3 class="text-xl font-bold mb-2">Answer Questions</h3>
+                    <p class="text-slate-600">AI asks questions and you respond naturally</p>
+                </div>
+
+                <!-- Step 3 -->
+                <div class="text-center">
+                    <div class="step-number w-16 h-16 bg-gradient-to-br from-indigo-600 to-purple-600 text-white rounded-full flex items-center justify-center text-3xl font-bold mx-auto mb-6">
+                        3
+                    </div>
+                    <h3 class="text-xl font-bold mb-2">Get Feedback</h3>
+                    <p class="text-slate-600">Receive detailed analysis and improvement tips</p>
+                </div>
+
+                <!-- Step 4 -->
+                <div class="text-center">
+                    <div class="step-number w-16 h-16 bg-gradient-to-br from-indigo-600 to-purple-600 text-white rounded-full flex items-center justify-center text-3xl font-bold mx-auto mb-6">
+                        4
+                    </div>
+                    <h3 class="text-xl font-bold mb-2">Download Report</h3>
+                    <p class="text-slate-600">Export your professional interview report</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- CTA Section -->
+    <section class="py-20 px-6 bg-gradient-to-r from-indigo-600 to-purple-600 text-white">
+        <div class="max-w-4xl mx-auto text-center">
+            <h2 class="text-4xl md:text-5xl font-bold mb-6">Ready to Excel in Your Interviews?</h2>
+            <p class="text-xl mb-8 opacity-90">Start practicing today and get instant feedback from AI</p>
+            <a href="/interview" class="inline-block bg-white text-indigo-600 px-8 py-4 rounded-xl font-semibold text-lg hover:bg-opacity-90 transition transform hover:scale-105">
+                Start Your First Interview
+            </a>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-slate-900 text-white py-8 px-6">
+        <div class="max-w-7xl mx-auto text-center">
+            <p class="opacity-75">PrepPilot AI © 2026 | Powered by advanced AI technology</p>
+        </div>
+    </footer>
+
+    <script>
+        // Theme toggle
+        function initTheme() {
+            const savedTheme = localStorage.getItem('theme') || 'light';
+            document.documentElement.setAttribute('data-theme', savedTheme);
+            updateThemeButton();
+        }
+
+        function updateThemeButton() {
+            const btn = document.getElementById("themeTglBtn");
+            const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
+            btn.textContent = currentTheme === 'dark' ? '☀️' : '🌙';
+        }
+
+        function toggleTheme() {
+            const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
+            const newTheme = currentTheme === 'light' ? 'dark' : 'light';
+            document.documentElement.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+            updateThemeButton();
+        }
+
+        document.getElementById("themeTglBtn").addEventListener("click", toggleTheme);
+        initTheme();
+
+        // Smooth scroll for anchor links
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({ behavior: 'smooth' });
+                }
+            });
+        });
+    </script>
+</body>
+</html>

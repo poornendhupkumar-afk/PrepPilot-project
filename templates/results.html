@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Interview Helper AI</title>
+
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/lucide@latest"></script>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+body { font-family: 'Inter', sans-serif; }
+</style>
+</head>
+
+<!-- FIXED LAYOUT -->
+<body class="h-screen flex flex-col bg-slate-50 text-slate-900 overflow-hidden">
+
+<!-- HEADER -->
+<header class="bg-white border-b px-6 py-4 flex items-center justify-between shrink-0">
+    <div class="flex items-center gap-3">
+        <div class="bg-indigo-600 p-2 rounded-lg text-white">
+            <i data-lucide="brain" class="w-5 h-5"></i>
+        </div>
+        <h1 class="text-xl font-bold">Interview Helper <span class="text-indigo-600">AI</span></h1>
+    </div>
+
+    <select id="responseMode" class="bg-slate-100 px-4 py-2 rounded-lg text-sm">
+        <option value="text">Text Only</option>
+        <option value="audio">Audio Only</option>
+        <option value="video">Video + Audio</option>
+    </select>
+</header>
+
+<!-- MAIN -->
+<main class="flex flex-1 h-0">
+
+<!-- LEFT SIDEBAR -->
+<aside class="w-80 bg-white border-r flex flex-col shrink-0 h-full">
+
+<div class="p-6 flex-1 overflow-y-auto space-y-6">
+
+<h2 class="font-semibold">Interview Setup</h2>
+
+<div>
+<label class="text-sm">Role</label>
+<select id="role" class="w-full mt-1 border rounded-lg px-3 py-2">
+<option>Software Developer</option>
+<option>Data Analyst</option>
+<option>Frontend Developer</option>
+<option>Teacher</option>
+<option></option>
+<option>Teacher</option>
+<option>Teacher</option>
+<option>Teacher</option>
+</select>
+</div>
+
+<div>
+<label class="text-sm">Other Profession</label>
+<input id="otherProfession" class="w-full mt-1 border rounded-lg px-3 py-2" placeholder="Optional">
+</div>
+
+<div>
+<label class="text-sm">Difficulty</label>
+<select id="difficulty" class="w-full mt-1 border rounded-lg px-3 py-2">
+<option value="any">Any</option>
+<option>Easy</option>
+<option>Medium</option>
+<option>Hard</option>
+</select>
+</div>
+
+<div>
+<label class="text-sm">Number of Questions</label>
+<select id="questionCount" class="w-full mt-1 border rounded-lg px-3 py-2">
+<option>1</option>
+<option>2</option>
+<option selected>3</option>
+<option>5</option>
+</select>
+</div>
+
+</div>
+
+<div class="p-6 border-t">
+<button onclick="startInterview()" class="w-full bg-slate-900 text-white py-3 rounded-xl">
+Start Interview
+</button>
+</div>
+
+</aside>
+
+<!-- CENTER -->
+<section class="flex-1 flex flex-col p-8 overflow-y-auto">
+
+<div class="max-w-3xl mx-auto w-full space-y-6">
+
+<div class="flex justify-between items-center">
+<span id="timer" class="text-sm bg-indigo-100 px-3 py-1 rounded-full">00:00</span>
+<div class="w-40 h-2 bg-slate-200 rounded-full">
+<div id="progressBar" class="h-full bg-indigo-600 rounded-full" style="width:0%"></div>
+</div>
+</div>
+
+<div class="bg-white p-8 rounded-2xl shadow border">
+<h3 id="result" class="text-lg font-semibold">
+Press Start Interview to begin.
+</h3>
+</div>
+
+<!-- TEXT MODE -->
+<div id="textSection" class="space-y-4">
+<textarea id="textAnswer" rows="6"
+class="w-full border rounded-xl p-4"
+placeholder="Type your answer here..."></textarea>
+
+<button onclick="submitTextAnswer()" 
+class="bg-indigo-600 text-white px-6 py-2 rounded-lg">
+Submit Answer
+</button>
+</div>
+
+<!-- AUDIO MODE -->
+<div id="audioSection" class="space-y-4 hidden">
+<div class="flex items-center gap-4">
+    <button id="startRecording" class="bg-red-500 text-white p-4 rounded-xl hover:bg-red-600 transition-all">
+        <i data-lucide="mic" class="w-6 h-6"></i>
+    </button>
+    <button id="stopRecording" class="bg-gray-500 text-white p-4 rounded-xl hover:bg-gray-600 transition-all hidden">
+        <i data-lucide="square" class="w-6 h-6"></i>
+    </button>
+    <div id="recordingStatus" class="text-sm text-gray-600">Click mic to start recording</div>
+</div>
+<audio id="audioPlayback" controls class="w-full hidden"></audio>
+<button onclick="submitAudioAnswer()" class="bg-indigo-600 text-white px-6 py-2 rounded-lg hidden" id="submitAudioBtn">
+Submit Answer
+</button>
+</div>
+
+<!-- VIDEO MODE -->
+<div id="videoSection" class="space-y-4 hidden">
+<video id="videoPreview" autoplay muted class="w-full max-h-64 rounded-xl bg-black hidden"></video>
+<div class="flex items-center gap-4">
+    <button id="startVideo" class="bg-red-500 text-white p-4 rounded-xl hover:bg-red-600 transition-all">
+        <i data-lucide="video" class="w-6 h-6"></i>
+    </button>
+    <button id="stopVideo" class="bg-gray-500 text-white p-4 rounded-xl hover:bg-gray-600 transition-all hidden">
+        <i data-lucide="square" class="w-6 h-6"></i>
+    </button>
+    <div id="videoStatus" class="text-sm text-gray-600">Click camera to start recording</div>
+</div>
+<video id="videoPlayback" controls class="w-full hidden"></video>
+<button onclick="submitVideoAnswer()" class="bg-indigo-600 text-white px-6 py-2 rounded-lg hidden" id="submitVideoBtn">
+Submit Answer
+</button>
+</div>
+
+</div>
+</section>
+
+<!-- RIGHT SIDEBAR -->
+<aside class="w-96 bg-white border-l flex flex-col shrink-0 h-full">
+
+<div class="p-6 border-b font-semibold">Interview Feedback</div>
+
+<div id="feedbackPanel" class="flex-1 overflow-y-auto p-6 space-y-4">
+</div>
+
+</aside>
+
+</main>
+
+<script>
+lucide.createIcons();
+
+let currentMode = "text";
+let currentQuestion = 0;
+let totalQuestions = 3;
+let mediaRecorder = null;
+let recordedChunks = [];
+let audioStream = null;
+let videoStream = null;
+
+let modeData = {
+    text:{answers:[],feedbacks:[]},
+    audio:{answers:[],feedbacks:[]},
+    video:{answers:[],feedbacks:[]}
+};
+
+document.getElementById("responseMode").addEventListener("change",function(){
+    currentMode=this.value;
+    resetMode();
+    showModeSection();
+});
+
+function resetMode(){
+    currentQuestion=0;
+    document.getElementById("feedbackPanel").innerHTML="";
+    document.getElementById("result").innerText="Press Start Interview to begin.";
+    setProgress(0);
+    stopAllRecordings();
+}
+
+function showModeSection(){
+    document.getElementById("textSection").classList.add("hidden");
+    document.getElementById("audioSection").classList.add("hidden");
+    document.getElementById("videoSection").classList.add("hidden");
+    
+    if(currentMode === "text"){
+        document.getElementById("textSection").classList.remove("hidden");
+    } else if(currentMode === "audio"){
+        document.getElementById("audioSection").classList.remove("hidden");
+    } else if(currentMode === "video"){
+        document.getElementById("videoSection").classList.remove("hidden");
+    }
+}
+
+function stopAllRecordings(){
+    if(mediaRecorder){
+        mediaRecorder.stop();
+        mediaRecorder = null;
+    }
+    if(audioStream){
+        audioStream.getTracks().forEach(track => track.stop());
+        audioStream = null;
+    }
+    if(videoStream){
+        videoStream.getTracks().forEach(track => track.stop());
+        videoStream = null;
+    }
+    
+    // Reset UI
+    document.getElementById("startRecording").classList.remove("hidden");
+    document.getElementById("stopRecording").classList.add("hidden");
+    document.getElementById("recordingStatus").textContent = "Click mic to start recording";
+    document.getElementById("startVideo").classList.remove("hidden");
+    document.getElementById("stopVideo").classList.add("hidden");
+    document.getElementById("videoStatus").textContent = "Click camera to start recording";
+    document.getElementById("audioPlayback").classList.add("hidden");
+    document.getElementById("videoPreview").classList.add("hidden");
+    document.getElementById("videoPlayback").classList.add("hidden");
+    document.getElementById("submitAudioBtn").classList.add("hidden");
+    document.getElementById("submitVideoBtn").classList.add("hidden");
+}
+
+function startInterview(){
+    currentQuestion=0;
+    totalQuestions=parseInt(document.getElementById("questionCount").value);
+    modeData[currentMode].answers=[];
+    modeData[currentMode].feedbacks=[];
+    document.getElementById("feedbackPanel").innerHTML="";
+    showModeSection();
+    generateQuestion();
+}
+
+async function generateQuestion(){
+    if(currentQuestion>=totalQuestions){
+        document.getElementById("result").innerText="Interview Completed!";
+        return;
+    }
+
+    document.getElementById("result").innerText="Generating question...";
+
+    let role=document.getElementById("otherProfession").value ||
+             document.getElementById("role").value;
+
+    let difficulty=document.getElementById("difficulty").value === "any" ? "" : document.getElementById("difficulty").value;
+
+    let prompt=`Generate ONLY one clean ${difficulty} level interview question for ${role} role. Return just the question text without any introduction, explanation, markdown, symbols, or additional text.`;
+
+    let res=await fetch("/generate",{
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({input:prompt})
+    });
+
+    let data=await res.json();
+    let cleanQuestion = data.response.replace(/^\W+|\W+$/g, '').trim(); // Clean any remaining artifacts
+    document.getElementById("result").innerText=
+    `Question ${currentQuestion+1}: ${cleanQuestion}`;
+
+    setProgress((currentQuestion/totalQuestions)*100);
+}
+
+// Audio functions
+document.getElementById("startRecording").onclick = async function(){
+    try {
+        audioStream = await navigator.mediaDevices.getUserMedia({audio: true});
+        mediaRecorder = new MediaRecorder(audioStream);
+        recordedChunks = [];
+        
+        mediaRecorder.ondataavailable = (e) => {
+            if(e.data.size > 0) recordedChunks.push(e.data);
+        };
+        
+        mediaRecorder.onstop = () => {
+            const audioBlob = new Blob(recordedChunks, {type: 'audio/wav'});
+            const audioUrl = URL.createObjectURL(audioBlob);
+            const audio = document.getElementById("audioPlayback");
+            audio.src = audioUrl;
+            audio.classList.remove("hidden");
+            document.getElementById("submitAudioBtn").classList.remove("hidden");
+        };
+        
+        mediaRecorder.start();
+        document.getElementById("startRecording").classList.add("hidden");
+        document.getElementById("stopRecording").classList.remove("hidden");
+        document.getElementById("recordingStatus").textContent = "Recording... speak now";
+        document.getElementById("stopRecording").focus();
+    } catch(err) {
+        alert("Error accessing microphone: " + err.message);
+    }
+};
+
+document.getElementById("stopRecording").onclick = function(){
+    if(mediaRecorder && mediaRecorder.state === "recording"){
+        mediaRecorder.stop();
+        document.getElementById("stopRecording").classList.add("hidden");
+        document.getElementById("startRecording").classList.remove("hidden");
+        document.getElementById("recordingStatus").textContent = "Processing audio...";
+    }
+};
+
+async function submitAudioAnswer(){
+    const audioBlob = new Blob(recordedChunks, {type: 'audio/wav'});
+    const formData = new FormData();
+    formData.append('audio', audioBlob, 'answer.wav');
+    
+    let res = await fetch("/evaluate_audio", {
+        method: "POST",
+        body: formData
+    });
+    
+    let data = await res.json();
+    modeData[currentMode].feedbacks.push(data.feedback);
+    
+    let panel=document.getElementById("feedbackPanel");
+    panel.innerHTML+=`<div class="bg-slate-100 p-4 rounded-lg text-sm whitespace-pre-wrap">${data.feedback}</div>`;
+    
+    currentQuestion++;
+    if(currentQuestion<totalQuestions){
+        generateQuestion();
+    } else {
+        document.getElementById("result").innerText="Interview Completed!";
+        setProgress(100);
+    }
+    
+    stopAllRecordings();
+}
+
+// Video functions
+document.getElementById("startVideo").onclick = async function(){
+    try {
+        videoStream = await navigator.mediaDevices.getUserMedia({video: true, audio: true});
+        document.getElementById("videoPreview").srcObject = videoStream;
+        document.getElementById("videoPreview").classList.remove("hidden");
+        
+        mediaRecorder = new MediaRecorder(videoStream);
+        recordedChunks = [];
+        
+        mediaRecorder.ondataavailable = (e) => {
+            if(e.data.size > 0) recordedChunks.push(e.data);
+        };
+        
+        mediaRecorder.onstop = () => {
+            const videoBlob = new Blob(recordedChunks, {type: 'video/webm'});
+            const videoUrl = URL.createObjectURL(videoBlob);
+            const video = document.getElementById("videoPlayback");
+            video.src = videoUrl;
+            video.classList.remove("hidden");
+            document.getElementById("submitVideoBtn").classList.remove("hidden");
+        };
+        
+        mediaRecorder.start();
+        document.getElementById("startVideo").classList.add("hidden");
+        document.getElementById("stopVideo").classList.remove("hidden");
+        document.getElementById("videoStatus").textContent = "Recording video...";
+    } catch(err) {
+        alert("Error accessing camera/microphone: " + err.message);
+    }
+};
+
+document.getElementById("stopVideo").onclick = function(){
+    if(mediaRecorder && mediaRecorder.state === "recording"){
+        mediaRecorder.stop();
+        document.getElementById("stopVideo").classList.add("hidden");
+        document.getElementById("startVideo").classList.remove("hidden");
+        document.getElementById("videoStatus").textContent = "Processing video...";
+        document.getElementById("videoPreview").classList.add("hidden");
+    }
+};
+
+async function submitVideoAnswer(){
+    const videoBlob = new Blob(recordedChunks, {type: 'video/webm'});
+    const formData = new FormData();
+    formData.append('video', videoBlob, 'answer.webm');
+    
+    let res = await fetch("/evaluate_video", {
+        method: "POST",
+        body: formData
+    });
+    
+    let data = await res.json();
+    modeData[currentMode].feedbacks.push(data.feedback);
+    
+    let panel=document.getElementById("feedbackPanel");
+    panel.innerHTML+=`<div class="bg-slate-100 p-4 rounded-lg text-sm whitespace-pre-wrap">${data.feedback}</div>`;
+    
+    currentQuestion++;
+    if(currentQuestion<totalQuestions){
+        generateQuestion();
+    } else {
+        document.getElementById("result").innerText="Interview Completed!";
+        setProgress(100);
+    }
+    
+    stopAllRecordings();
+}
+
+async function submitTextAnswer(){
+    let ans=document.getElementById("textAnswer").value.trim();
+    if(!ans) return alert("Please enter answer");
+
+    modeData[currentMode].answers.push(ans);
+
+    let res=await fetch("/evaluate",{
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({answer:ans})
+    });
+
+    let data=await res.json();
+
+    modeData[currentMode].feedbacks.push(data.feedback);
+
+    let panel=document.getElementById("feedbackPanel");
+    panel.innerHTML+=`<div class="bg-slate-100 p-4 rounded-lg text-sm whitespace-pre-wrap">${data.feedback}</div>`;
+
+    document.getElementById("textAnswer").value="";
+
+    currentQuestion++;
+
+    if(currentQuestion<totalQuestions){
+        generateQuestion();
+    } else {
+        document.getElementById("result").innerText="Interview Completed!";
+        setProgress(100);
+    }
+}
+
+function setProgress(percent){
+    document.getElementById("progressBar").style.width=percent+"%";
+}
+</script>
+
+</body>
+</html>
