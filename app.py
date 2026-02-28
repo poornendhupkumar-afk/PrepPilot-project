@@ -9,6 +9,15 @@ import threading
 import uuid
 import time
 
+app = Flask(__name__)
+
+@app.route("/")
+def home():
+    return "App is running!"
+
+if __name__ == "__main__":
+    app.run(host="0.0.0.0", port=10000)
+
 load_dotenv()
 client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
 
