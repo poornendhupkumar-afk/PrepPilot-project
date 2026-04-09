@@ -1,4 +1,4 @@
-from flask import Flask, render_template, request, jsonify
+from flask import Flask, render_template, request, jsonify, send_file
 from dotenv import load_dotenv
 from openai import OpenAI
 import os
@@ -8,21 +8,23 @@ import random
 import threading
 import uuid
 import time
-
-app = Flask(__name__)
-
-@app.route("/")
-def home():
-    return "App is running!"
-
-if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=10000)
+import subprocess
+import shutil
+from pathlib import Path
 
 load_dotenv()
 client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
 
 app = Flask(__name__)
 app.secret_key = os.urandom(24)
+app.config['UPLOAD_FOLDER'] = 'uploads'
+app.config['MAX_CONTENT_LENGTH'] = 500 * 1024 * 1024  # 500MB max
+
+# Create upload folder if it doesn't exist
+os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
+
+# Fixed path to the interviewer video (you'll provide this file)
+BASE_INTERVIEWER_VIDEO = "base_interviewer_video.mp4"  # Place your HeyGen video here
 
 # In-memory store for background analysis results
 analysis_results = {}
@@ -96,25 +98,47 @@ def evaluate_audio():
         finally:
             os.unlink(path)
         
-        prompt = f"""INTERVIEW FEEDBACK
+        prompt = f"""CRITICAL INTERVIEW EVALUATION
 Question: {question}
-Answer: {transcript}
+Candidate's Answer: {transcript}
 
-Provide clean, professional feedback with an honest performance score.
+Evaluate using STRICT criteria:
+
+SCORING RUBRIC:
+0-2: Off-topic, gibberish, incoherent, no relevant content
+3-4: Vague, mostly irrelevant, minimal understanding
+5-6: Basic response, somewhat relevant, lacks depth
+7-8: Good response, relevant, well-structured, solid understanding
+9-10: Excellent response, demonstrates deep expertise, clear thinking
+
+CRITICAL RULE: If answer is gibberish or off-topic, score 1-3. Never reward poor content with high scores.
+
+Evaluate:
+- Relevance to the question (0-10)
+- Technical accuracy and depth (0-10)
+- Clarity and structure (0-10)
+- Professionalism (0-10)
+
+Format exactly as:
 
 Strengths:
-- Bullet 1
-- Bullet 2
+- Maximum 2 points if any exist
+- If answer is poor/off-topic: None - response was off-topic or incoherent
 
 Areas for Improvement:
-- Bullet 1
-- Bullet 2
+- 2-3 specific criticisms
+- Be direct about gaps
 
-Assign a numeric score out of 10 (e.g. "Score: 7/10") based on clarity, relevance, and professionalism.
+Quality Assessment:
+- 1-2 sentences on content relevance
 
-No markdown symbols (*, **, #). Plain professional text only."""
+Final Score: X/10
+- Justify score based on above criteria
+- Be strict: gibberish gets 1-3, not 7+
+
+No markdown symbols. Plain text only."""
         response = client.chat.completions.create(
-            model="gpt-4o-mini",
+            model="gpt-4o",
             messages=[{"role": "user", "content": prompt}],
             temperature=0.7,
             max_tokens=350
@@ -134,43 +158,90 @@ No markdown symbols (*, **, #). Plain professional text only."""
 def _run_full_analysis(job_id, question, transcript, mode='audio'):
     try:
         if mode == 'video':
-            prompt = f"""VIDEO INTERVIEW FEEDBACK
+            prompt = f"""CRITICAL VIDEO INTERVIEW EVALUATION
 Question: {question}
-Spoken Content: {transcript}
+Candidate's Spoken Content: {transcript}
 
-Evaluate content and delivery (confidence, clarity, eye contact). Provide an honest numeric score.
+Evaluate using STRICT criteria:
 
-Strengths:
-- Content strength
-- Delivery strength
+SCORING RUBRIC:
+0-2: Off-topic, gibberish, incoherent, no relevant content
+3-4: Vague, mostly irrelevant, minimal understanding
+5-6: Basic response, somewhat relevant, lacks delivery quality
+7-8: Good response, relevant, well-structured, confident delivery
+9-10: Excellent response, demonstrates expertise, clear communication
 
-Areas for Improvement:
-- Content area
-- Delivery area
+CRITICAL RULE: If answer is gibberish or off-topic, score 1-3. Never reward poor content.
 
-Assign a score out of 10 (e.g. "Score: 8/10") reflecting both content and presentation.
+Evaluate BOTH content and delivery:
+- Relevance and accuracy (0-10)
+- Depth of understanding (0-10)
+- Communication clarity (0-10)
+- Confidence and professionalism (0-10)
 
-Clean professional text. No markdown (*, **, #)."""
+Format exactly as:
+
+Content Quality:
+- 1-2 points if on-topic and correct
+- If off-topic or gibberish: None - response was incoherent
+
+Delivery Quality:
+- 1-2 points on communication
+- Specific criticism if weak
+
+Areas for Development:
+- 2-3 specific improvements
+
+Quality Assessment:
+- 1-2 sentences on overall relevance
+
+Final Score: X/10
+- Justify based on content and delivery
+- Be strict with poor responses
+
+No markdown. Plain text."""
         else:
-            prompt = f"""INTERVIEW FEEDBACK
+            prompt = f"""CRITICAL INTERVIEW EVALUATION
 Question: {question}
-Answer: {transcript}
+Candidate's Answer: {transcript}
 
-Provide clean, professional feedback with an honest performance score.
+Evaluate using STRICT criteria:
+
+SCORING RUBRIC:
+0-2: Off-topic, gibberish, incoherent
+3-4: Vague, mostly irrelevant
+5-6: Basic, somewhat relevant, lacks depth
+7-8: Good, relevant, well-structured
+9-10: Excellent, demonstrates expertise
+
+CRITICAL RULE: If answer is gibberish or off-topic, score 1-3. Never reward poor content with high scores.
+
+Analyze:
+- Relevance to question (0-10)
+- Technical accuracy (0-10)  
+- Clarity and structure (0-10)
+- Professionalism (0-10)
+
+Format exactly as:
 
 Strengths:
-- Bullet 1
-- Bullet 2
+- Maximum 2 points if any exist
+- If poor: None - response was off-topic or incoherent
 
 Areas for Improvement:
-- Bullet 1
-- Bullet 2
+- 2-3 specific criticisms
+- Be direct about gaps
 
-Assign a numeric score out of 10 (e.g. "Score: 7/10") based on clarity, relevance, and professionalism.
+Quality Assessment:
+- 1-2 sentences on content relevance
 
-No markdown symbols (*, **, #). Plain professional text only."""
+Final Score: X/10
+- Justify strictly
+- Gibberish gets 1-3, not 7+
+
+No markdown. Plain text."""
         response = client.chat.completions.create(
-            model="gpt-4o-mini",
+            model="gpt-4o",
             messages=[{"role": "user", "content": prompt}],
             temperature=0.7,
             max_tokens=350
@@ -281,25 +352,50 @@ def evaluate_video():
     finally:
         os.unlink(path)
     
-    prompt = f"""VIDEO INTERVIEW FEEDBACK
+    prompt = f"""CRITICAL VIDEO INTERVIEW EVALUATION
 Question: {question}
 Spoken Content: {transcript}
 
-Evaluate content and delivery (confidence, clarity, eye contact). Provide an honest numeric score.
+Evaluate using STRICT criteria:
 
-Strengths:
-- Content strength
-- Delivery strength
+SCORING RUBRIC:
+0-2: Off-topic, gibberish, incoherent
+3-4: Vague, mostly irrelevant, minimal understanding
+5-6: Basic, somewhat relevant, lacks delivery quality
+7-8: Good, relevant, well-structured, confident
+9-10: Excellent, demonstrates expertise and clear communication
 
-Areas for Improvement:
-- Content area
-- Delivery area
+CRITICAL RULE: If answer is gibberish or off-topic, score 1-3.
 
-Assign a score out of 10 (e.g. "Score: 8/10") reflecting both content and presentation.
+Evaluate BOTH content and delivery:
+- Relevance and accuracy (0-10)
+- Depth of understanding (0-10)
+- Communication clarity (0-10)
+- Confidence and professionalism (0-10)
 
-Clean professional text. No markdown (*, **, #)."""
+Format exactly as:
+
+Content Quality:
+- 1-2 points if on-topic
+- If off-topic or gibberish: None - incoherent or irrelevant
+
+Delivery Quality:
+- 1-2 points on communication
+- Specific feedback if weak
+
+Areas for Development:
+- 2-3 specific improvements
+
+Quality Assessment:
+- 1-2 sentences on overall performance
+
+Final Score: X/10
+- Justify based on combined content and delivery
+- Be strict with poor responses
+
+No markdown. Plain text."""
     response = client.chat.completions.create(
-        model="gpt-4o-mini",
+        model="gpt-4o",
         messages=[{"role": "user", "content": prompt}],
         temperature=0.7,
         max_tokens=350
@@ -316,27 +412,49 @@ def evaluate_text():
     data = request.json
     question = data.get("question", "")
     answer = data.get("answer", "")
-    prompt = f"""INTERVIEW FEEDBACK
+    prompt = f"""CRITICAL TEXT ANSWER EVALUATION
 Question: {question}
-Answer: {answer}
+Candidate's Answer: {answer}
 
-Provide clean, professional feedback with an honest performance score.
+Evaluate using STRICT criteria:
 
-Strengths:
-- Bullet 1
-- Bullet 2
+SCORING RUBRIC:
+0-2: Off-topic, gibberish, incoherent
+3-4: Vague, mostly irrelevant
+5-6: Basic, somewhat relevant, lacks depth
+7-8: Good, relevant, well-structured
+9-10: Excellent, demonstrates expertise
 
-Areas for Improvement:
-- Bullet 1
-- Bullet 2
+CRITICAL RULE: If answer is gibberish or off-topic, score 1-3. Never give high scores for low quality.
 
-Assign a numeric score out of 10 (e.g. "Score: 7/10") based on clarity, relevance, and professionalism.
+Analyze:
+- Relevance (0-10)
+- Technical accuracy (0-10)
+- Structure and clarity (0-10)
+- Completeness (0-10)
 
-No markdown symbols (*, **, #). Plain professional text only."""
+Format exactly as:
+
+Key Strengths:
+- 2 points max if any exist
+- If poor quality: None
+
+Critical Gaps:
+- 2-3 specific weaknesses
+- Be direct about relevance issues
+
+Quality Assessment:
+- 1-2 sentences on content relevance to the question
+
+Final Score: X/10
+- Justify strictly
+- Gibberish gets 1-3, not 7+
+
+No markdown. Plain text."""
 
     try:
         response = client.chat.completions.create(
-            model="gpt-4o-mini",
+            model="gpt-4o",
             messages=[{"role": "user", "content": prompt}],
             temperature=0.7,
             max_tokens=350
@@ -352,48 +470,214 @@ def overall_feedback():
     role = data.get("role", "Professional")
     feedbacks = data.get("feedbacks", [])
     
-    feedback_summary = "\n".join([f"Q{i+1}: {f.get('question', '')[:40]}... Score mentioned" for i, f in enumerate(feedbacks)])
+    # Build detailed summary including transcripts and individual feedback
+    feedback_summary = ""
+    scores = []
+    import re
     
-    prompt = f"""PROFESSIONAL INTERVIEW SUMMARY for {role}
+    for i, f in enumerate(feedbacks):
+        question = f.get('question', '')[:50]
+        transcript = f.get('transcript', '')[:150]
+        individual_feedback = f.get('feedback', '')[:200]
+        feedback_summary += f"\nQ{i+1}: {question}\nAnswer said: {transcript}\nAnalysis: {individual_feedback}\n"
+        
+        # Extract numeric score from feedback
+        score_match = re.search(r'(\d+)/10', individual_feedback)
+        if score_match:
+            scores.append(int(score_match.group(1)))
+    
+    avg_score = sum(scores) / len(scores) if scores else 5
+    
+    prompt = f"""COMPREHENSIVE INTERVIEW SUMMARY - CRITICAL ASSESSMENT
 
-Interview Performance:
+Role: {role}
+Individual Scores: {scores}
+Average Score: {avg_score:.1f}/10
+
+DETAILED RESPONSES:
 {feedback_summary}
 
-Generate clean final report with an overall numeric score.
+CRITICAL RULES FOR THIS ASSESSMENT:
+1. If most individual scores are 1-3 (gibberish/off-topic), overall score MUST be 1-3
+2. If individual scores are consistently low, do NOT create positive analysis
+3. Never contradict individual poor scores with "showed understanding" phrasing
+4. If candidate gave same/similar answer to all questions, flag this
+5. Overall score must align with average of individual scores
 
-Overall Strengths:
-• Point 1
-• Point 2
+Generate STRICT final report:
 
-Key Areas for Improvement:
-• Point 1
-• Point 2
+OVERALL COMPETENCY ASSESSMENT:
+- 2-3 sentences reflecting ACTUAL performance
+- If scores are 1-3: State explicitly that responses were incoherent or off-topic
+- Do not hallucinate strengths not demonstrated in responses
 
-Provide a final score out of 10 (e.g. "Final Score: 8/10").
+Consistent Strengths:
+- List ONLY if clearly demonstrated in transcripts
+- If majority of answers were gibberish/incoherent: Write "None - responses were largely incoherent"
 
-Recommendations:
-• Action 1
-• Action 2
+Critical Areas for Development:
+- 3-4 areas based on actual transcript quality
+- Be specific about what was missing or wrong
 
-Clean professional format. NO markdown symbols (*, **, #). Plain text only."""
+INTERVIEW QUALITY SUMMARY:
+- 2-3 sentences matching individual score patterns
+- If low scores: state this clearly
+
+Recommendations for Improvement:
+- 2-3 concrete next steps
+
+Final Overall Score: X/10
+RULE: Must closely match average individual scores.
+If average is 1-2, overall MUST be 1-3.
+If average is 3-4, overall MUST be 3-5.
+Never deviate more than 1 point from average.
+Justify score strictly based on performance shown.
+
+No markdown. Direct, honest assessment."""
 
     try:
         response = client.chat.completions.create(
-            model="gpt-4o-mini",
+            model="gpt-4o",
             messages=[{"role": "user", "content": prompt}],
-            max_tokens=450
+            max_tokens=500
         )
         return jsonify({"feedback": response.choices[0].message.content.strip()})
     except:
-        return jsonify({"feedback": """Overall Strengths:
-• Completed full interview process
-• Clear communication demonstrated
+        if avg_score < 3:
+            return jsonify({"feedback": f"""OVERALL COMPETENCY ASSESSMENT:
+The candidate provided largely incoherent or off-topic responses throughout the interview. Responses did not demonstrate understanding of key {role} competencies.
 
-Final Score: 8/10
+Consistent Strengths:
+None - responses were largely incoherent or off-topic.
 
-Recommendations:
-• Practice with different question types
-• Record and review your responses"""})
+Critical Areas for Development:
+1. Fundamentally improve answer relevance and coherence
+2. Demonstrate basic understanding of technical concepts
+3. Practice listening to and directly addressing questions
+4. Build foundational knowledge in core competencies
+
+INTERVIEW QUALITY SUMMARY:
+This interview demonstrated critical issues with coherence and relevance. Most answers were off-topic or difficult to parse, indicating substantial preparation needed.
+
+Recommendations for Improvement:
+1. Review job description and prepare relevant examples
+2. Practice common interview questions with structured responses
+3. Consider coaching before next interview
+
+Final Overall Score: 1/10
+Responses were primarily incoherent or not substantive."""})
+        else:
+            return jsonify({"feedback": f"Final Overall Score: {min(max(1, int(avg_score)), 10)}/10"})
+
+@app.route("/generate_presenter_video", methods=["POST"])
+def generate_presenter_video():
+    """Generate AI presenter video by lip-syncing the base interviewer video to question audio using FFmpeg"""
+    
+    if not os.path.exists(BASE_INTERVIEWER_VIDEO):
+        return jsonify({"status": "error", "message": f"Interviewer video not found at {BASE_INTERVIEWER_VIDEO}"}), 400
+    
+    data = request.json
+    question = data.get("text", "")
+    
+    if not question:
+        return jsonify({"status": "error", "message": "No question provided"}), 400
+    
+    try:
+        print(f"[VIDEO GEN] Starting video generation for: {question[:50]}...")
+        
+        # Step 1: Generate audio for the question using TTS
+        with tempfile.NamedTemporaryFile(suffix=".mp3", delete=False) as audio_file:
+            audio_path = audio_file.name
+        
+        print(f"[VIDEO GEN] Generating TTS audio to: {audio_path}")
+        response = client.audio.speech.create(
+            model="tts-1",
+            voice="alloy",
+            input=question,
+            response_format="mp3"
+        )
+        
+        with open(audio_path, "wb") as f:
+            f.write(response.content)
+        print(f"[VIDEO GEN] Audio file size: {os.path.getsize(audio_path)} bytes")
+        
+        # Step 2: Merge video with audio using FFmpeg
+        output_video_path = os.path.join(
+            app.config['UPLOAD_FOLDER'], 
+            f"synced_{uuid.uuid4()}.mp4"
+        )
+        
+        print(f"[VIDEO GEN] Calling FFmpeg to merge video + audio")
+        result = apply_wav2lip(BASE_INTERVIEWER_VIDEO, audio_path, output_video_path)
+        
+        if result["status"] == "success":
+            print(f"[VIDEO GEN] Success! Video saved to: {output_video_path}")
+            return jsonify({
+                "status": "success", 
+                "video_url": f"/videos/{os.path.basename(output_video_path)}",
+                "message": "Video generated successfully"
+            })
+        else:
+            print(f"[VIDEO GEN] Failed: {result.get('error')}")
+            return jsonify({"status": "error", "message": result.get("error", "Video processing failed")}), 500
+            
+    except Exception as e:
+        print(f"[VIDEO GEN] Exception: {str(e)}")
+        import traceback
+        traceback.print_exc()
+        return jsonify({"status": "error", "message": f"Video generation failed: {str(e)}"}), 500
+
+def apply_wav2lip(video_path, audio_path, output_path):
+    """Combine video with audio using FFmpeg"""
+    try:
+        # Use full path to ffmpeg.exe
+        ffmpeg_path = r"C:\ProgramData\chocolatey\bin\ffmpeg.exe"
+        
+        cmd = [
+            ffmpeg_path,
+            "-i", video_path,
+            "-i", audio_path,
+            "-c:v", "copy",
+            "-c:a", "aac",
+            "-shortest",
+            "-y",
+            output_path
+        ]
+        
+        print(f"[FFMPEG] Running: {' '.join(cmd)}")
+        result = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
+        
+        print(f"[FFMPEG] Return code: {result.returncode}")
+        if result.stdout:
+            print(f"[FFMPEG] STDOUT: {result.stdout[:300]}")
+        if result.stderr:
+            print(f"[FFMPEG] STDERR: {result.stderr[:300]}")
+        
+        if os.path.exists(output_path) and os.path.getsize(output_path) > 10000:
+            print(f"[FFMPEG] Success! Size: {os.path.getsize(output_path)} bytes")
+            return {"status": "success", "path": output_path}
+        else:
+            err_msg = result.stderr[-200:] if result.stderr else "No output"
+            return {"status": "error", "error": f"FFmpeg failed: {err_msg}"}
+            
+    except subprocess.TimeoutExpired:
+        return {"status": "error", "error": "FFmpeg processing timed out"}
+    except FileNotFoundError as e:
+        return {"status": "error", "error": f"FFmpeg not found at {ffmpeg_path}"}
+    except Exception as e:
+        return {"status": "error", "error": str(e)}
+
+@app.route("/videos/<filename>")
+def serve_video(filename):
+    """Serve generated lip-synced videos"""
+    try:
+        filepath = os.path.join(app.config['UPLOAD_FOLDER'], filename)
+        if os.path.exists(filepath):
+            return send_file(filepath, mimetype="video/mp4")
+        else:
+            return "Video not found", 404
+    except Exception as e:
+        return str(e), 500
 
 if __name__ == "__main__":
     app.run(debug=True)

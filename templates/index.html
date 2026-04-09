@@ -153,12 +153,12 @@ body {
 
 <!-- HEADER -->
 <header class="bg-white border-b px-6 py-4 flex items-center justify-between shrink-0">
-    <div class="flex items-center gap-3">
+    <a href="/" class="flex items-center gap-3 hover:opacity-75 transition-opacity cursor-pointer">
         <div class="bg-indigo-600 p-2 rounded-lg text-white">
             <i data-lucide="brain" class="w-5 h-5"></i>
         </div>
         <h1 class="text-xl font-bold">PrepPilot <span class="text-indigo-600">AI</span></h1>
-    </div>
+    </a>
     <div class="flex items-center gap-3">
         <select id="responseMode" class="bg-slate-100 px-4 py-2 rounded-lg text-sm">
             <option value="text">Text Only</option>
@@ -182,7 +182,37 @@ body {
 <div class="p-6 flex-1 overflow-y-auto space-y-6">
 <h2 class="font-semibold">Interview Setup</h2>
 <div><label class="text-sm">Role</label><select id="role" class="w-full mt-1 border rounded-lg px-3 py-2">
-<option>Software Developer</option><option>Data Analyst</option><option>Frontend Developer</option><option>Teacher</option>
+<option>Accountant</option>
+<option>Backend Developer</option>
+<option>Blockchain Developer</option>
+<option>Business Analyst</option>
+<option>Cloud Architect</option>
+<option>Consultant</option>
+<option>Cybersecurity Analyst</option>
+<option>Data Analyst</option>
+<option>Data Scientist</option>
+<option>DevOps Engineer</option>
+<option>Finance Manager</option>
+<option>Frontend Developer</option>
+<option>Full Stack Developer</option>
+<option>HR Manager</option>
+<option>Machine Learning Engineer</option>
+<option>Marketing Manager</option>
+<option>Product Designer</option>
+<option>Product Manager</option>
+<option>Project Manager</option>
+<option>QA Engineer</option>
+<option>Sales Manager</option>
+<option>Scrum Master</option>
+<option>Security Engineer</option>
+<option>Site Reliability Engineer</option>
+<option>Solutions Architect</option>
+<option>Software Developer</option>
+<option>Systems Administrator</option>
+<option>Teacher</option>
+<option>Technical Writer</option>
+<option>UX/UI Designer</option>
+<option></option>
 </select></div>
 <div><label class="text-sm">Other Profession</label><input id="otherProfession" class="w-full mt-1 border rounded-lg px-3 py-2" placeholder="Optional"></div>
 <div><label class="text-sm">Difficulty</label><select id="difficulty" class="w-full mt-1 border rounded-lg px-3 py-2">
@@ -243,15 +273,32 @@ Press Start Interview to begin your real AI interview experience
 
 <!-- VIDEO INTERVIEW UI -->
 <div id="videoSection" class="space-y-6 hidden">
-<div class="flex flex-col items-center p-12 bg-gradient-to-br from-blue-50 to-indigo-50 rounded-3xl border-2 border-dashed border-blue-200">
-<video id="videoPreview" autoplay muted playsinline class="w-full max-w-md max-h-80 rounded-2xl bg-black mb-6 shadow-2xl hidden"></video>
-<div id="videoMicIcon" class="w-24 h-24 bg-gradient-to-r from-blue-500 to-indigo-600 rounded-2xl flex items-center justify-center text-white text-3xl shadow-2xl">
-📹
+<div class="flex gap-4 h-full bg-slate-100 rounded-lg border border-slate-300 p-4 overflow-hidden">
+    <!-- AI Presenter Video (Left) -->
+    <div class="flex-1 flex flex-col items-center justify-center bg-black rounded-lg shadow-2xl relative overflow-hidden">
+        <video id="aiPresenterVideo" autoplay controls controlsList="nodownload" class="w-full h-full object-cover"></video>
+        <div id="aiVideoLoading" class="absolute inset-0 flex items-center justify-center bg-black bg-opacity-70">
+            <div class="text-center">
+                <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-white mx-auto mb-4"></div>
+                <div class="text-white">Generating AI Presenter...</div>
+            </div>
+        </div>
+        <div class="absolute bottom-4 left-4 text-white text-sm font-bold bg-black bg-opacity-50 px-3 py-1 rounded">AI Interviewer</div>
+    </div>
+    
+    <!-- User Video (Right) -->
+    <div class="flex-1 flex flex-col items-center justify-center bg-black rounded-lg shadow-2xl relative overflow-hidden">
+        <video id="videoPreview" autoplay muted playsinline class="w-full h-full object-cover hidden"></video>
+        <div id="videoCameraPlaceholder" class="w-24 h-24 bg-gradient-to-r from-blue-500 to-indigo-600 rounded-full flex items-center justify-center text-white text-4xl shadow-2xl">
+            📹
+        </div>
+        <div class="absolute bottom-4 right-4 text-white text-sm font-bold bg-black bg-opacity-50 px-3 py-1 rounded">You</div>
+    </div>
 </div>
-<div id="videoStatus" class="text-xl font-semibold text-gray-800 mb-2 text-center">Ready for Video Interview</div>
-<div class="text-sm text-gray-600 text-center max-w-md">AI will speak first, then look at camera and speak naturally</div>
-</div>
-<video id="videoPlayback" controls class="w-full max-w-2xl mx-auto hidden rounded-2xl shadow-xl"></video>
+
+<div id="videoStatus" class="text-lg font-semibold text-gray-800 mb-2 text-center">Ready for Video Interview</div>
+<div class="text-sm text-gray-600 text-center max-w-md">Listen to the AI interviewer and answer naturally - look at the camera</div>
+
 <audio id="aiVideoAudio" class="hidden"></audio>
 </div>
 
@@ -311,13 +358,18 @@ let mediaRecorder = null;
 let audioContext = null;
 let analyser = null;
 let dataArray = null;
+let silenceMonitor = null;
 let silenceStartTime = null;
 let isRecording = false;
 let currentQuestionText = "";
 let interviewActive = false;
 let feedbacks = [];
 let silenceThreshold = -20;
-let minSilenceDuration = 8000;
+let minSilenceDuration = 5000;
+let rawResponses = [];  // Store {question, mode, data (blob/text)} without analyzing
+let nextQuestionPreGenerated = false;
+let nextQuestionText = "";
+let nextQuestionGenerating = false;
 
 document.getElementById("responseMode").addEventListener("change", function(){
     currentMode = this.value;
@@ -340,6 +392,10 @@ async function startInterview(){
     totalQuestions = parseInt(document.getElementById("questionCount").value);
     usedQuestions.clear();
     feedbacks = [];
+    rawResponses = [];
+    nextQuestionPreGenerated = false;
+    nextQuestionText = "";
+    nextQuestionGenerating = false;
     document.getElementById("feedbackPanel").innerHTML = "";
     document.getElementById("startBtn").textContent = "AI Interview In Progress...";
     document.getElementById("startBtn").disabled = true;
@@ -349,31 +405,32 @@ async function startInterview(){
     await generateAndSpeakQuestion();
 }
 
-async function generateAndSpeakQuestion(){
-    if(currentQuestion >= totalQuestions){
-        await generateOverallFeedback();
+// Pre-generate next question silently in background while user is recording
+async function preGenerateNextQuestion() {
+    if(nextQuestionGenerating || currentQuestion + 1 >= totalQuestions) {
         return;
     }
-
-    document.getElementById("result").innerText = "🤖 AI generating unique question...";
-    document.getElementById("aiSpeaking").classList.remove("hidden");
-
+    
+    nextQuestionGenerating = true;
+    nextQuestionPreGenerated = false;
+    
     let role = document.getElementById("otherProfession").value || document.getElementById("role").value;
     let difficulty = document.getElementById("difficulty").value;
-
     let prompt = `Generate ONE NEW realistic ${difficulty === "any" ? "" : difficulty + " "}interview question for ${role} that has NOT been asked before. Sound like a real interviewer. Return ONLY the question text.`;
-
+    
     try {
         let res = await fetch("/generate", {
             method: "POST",
             headers: {"Content-Type": "application/json"},
             body: JSON.stringify({input: prompt, role: role, difficulty: difficulty, usedQuestions: Array.from(usedQuestions)})
         });
-
+        
         let data = await res.json();
         let question = data.response.trim().replace(/^["'\*\s#]+|["'\*\s#]+$/g, '').trim();
         
-        while(usedQuestions.has(question.toLowerCase())){
+        // Ensure uniqueness
+        let attempts = 0;
+        while(usedQuestions.has(question.toLowerCase()) && attempts < 3) {
             res = await fetch("/generate", {
                 method: "POST",
                 headers: {"Content-Type": "application/json"},
@@ -381,32 +438,99 @@ async function generateAndSpeakQuestion(){
             });
             data = await res.json();
             question = data.response.trim().replace(/^["'\*\s#]+|["'\*\s#]+$/g, '').trim();
+            attempts++;
         }
         
-        usedQuestions.add(question.toLowerCase());
-        currentQuestionText = question;
-        document.getElementById("result").innerText = `Q${currentQuestion + 1}: ${currentQuestionText}`;
-        
-        if(currentMode === "text") {
-            // Text mode: just show question, no speech
-            document.getElementById("textAnswer").value = "";
-            setProgress((currentQuestion / totalQuestions) * 100);
-        } else {
-            // Audio/Video mode: speak question and start listening
-            await speakQuestion(currentQuestionText);
-            setProgress((currentQuestion / totalQuestions) * 100);
-        }
+        nextQuestionText = question;
+        nextQuestionPreGenerated = true;
+        console.log("Q" + (currentQuestion + 2) + " pre-generated in background");
         
     } catch(e) {
-        document.getElementById("result").innerText = "Error. Retrying...";
-        setTimeout(generateAndSpeakQuestion, 2000);
+        console.error("Pre-generation error:", e);
+        nextQuestionPreGenerated = false;
+    }
+    
+    nextQuestionGenerating = false;
+}
+
+async function generateAndSpeakQuestion(){
+    if(currentQuestion >= totalQuestions){
+        await generateOverallFeedback();
+        return;
+    }
+
+    let role = document.getElementById("otherProfession").value || document.getElementById("role").value;
+    let difficulty = document.getElementById("difficulty").value;
+    let question;
+    
+    // Check if we have a pre-generated question ready
+    if(nextQuestionPreGenerated && nextQuestionText) {
+        console.log("Using pre-generated Q" + (currentQuestion + 1));
+        question = nextQuestionText;
+        usedQuestions.add(question.toLowerCase());
+        currentQuestionText = question;
+        nextQuestionPreGenerated = false;
+        nextQuestionText = "";
+    } else {
+        // Pre-gen not ready yet (first question or delayed), generate synchronously
+        document.getElementById("result").innerText = "🤖 AI generating unique question...";
+        document.getElementById("aiSpeaking").classList.remove("hidden");
+
+        let prompt = `Generate ONE NEW realistic ${difficulty === "any" ? "" : difficulty + " "}interview question for ${role} that has NOT been asked before. Sound like a real interviewer. Return ONLY the question text.`;
+
+        try {
+            let res = await fetch("/generate", {
+                method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify({input: prompt, role: role, difficulty: difficulty, usedQuestions: Array.from(usedQuestions)})
+            });
+
+            let data = await res.json();
+            question = data.response.trim().replace(/^["'\*\s#]+|["'\*\s#]+$/g, '').trim();
+            
+            while(usedQuestions.has(question.toLowerCase())){
+                res = await fetch("/generate", {
+                    method: "POST",
+                    headers: {"Content-Type": "application/json"},
+                    body: JSON.stringify({input: prompt + " COMPLETELY DIFFERENT question.", role: role, difficulty: difficulty})
+                });
+                data = await res.json();
+                question = data.response.trim().replace(/^["'\*\s#]+|["'\*\s#]+$/g, '').trim();
+            }
+            
+            usedQuestions.add(question.toLowerCase());
+            currentQuestionText = question;
+            
+        } catch(e) {
+            document.getElementById("result").innerText = "Error. Retrying...";
+            setTimeout(generateAndSpeakQuestion, 2000);
+            return;
+        }
+    }
+    
+    document.getElementById("result").innerText = `Q${currentQuestion + 1}: ${currentQuestionText}`;
+        
+    if(currentMode === "text") {
+        document.getElementById("textAnswer").value = "";
+        setProgress((currentQuestion / totalQuestions) * 100);
+        // Pre-generate next question while waiting for text answer
+        preGenerateNextQuestion();
+    } else {
+        await speakQuestion(currentQuestionText);
+        setProgress((currentQuestion / totalQuestions) * 100);
+        // Pre-generate next question while user is recording
+        preGenerateNextQuestion();
     }
 }
 
 async function speakQuestion(text) {
     document.getElementById("aiSpeakingText").textContent = "AI Speaking...";
     
-    if ('speechSynthesis' in window) {
+    if(currentMode === "video") {
+        // Generate AI presenter video for this question
+        await generateAIPresenterVideo(text);
+    } else if ('speechSynthesis' in window) {
+        // Audio mode: just use TTS
         speechSynthesis.cancel();
         const utterance = new SpeechSynthesisUtterance(text);
         utterance.rate = 0.85;
@@ -427,6 +551,45 @@ async function speakQuestion(text) {
     }
 }
 
+async function generateAIPresenterVideo(question) {
+    // Call backend to generate AI presenter video
+    document.getElementById("aiVideoLoading").classList.remove("hidden");
+    
+    try {
+        const res = await fetch("/generate_presenter_video", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({text: question})
+        });
+        
+        const data = await res.json();
+        if(data.status === "success" && data.video_url) {
+            document.getElementById("aiPresenterVideo").src = data.video_url;
+            document.getElementById("aiVideoLoading").classList.add("hidden");
+            
+            // Wait for video to finish playing
+            return new Promise((resolve) => {
+                document.getElementById("aiPresenterVideo").onended = () => {
+                    document.getElementById("aiSpeaking").classList.add("hidden");
+                    setTimeout(startListening, 1500);
+                    resolve();
+                };
+            });
+        } else {
+            throw new Error("Failed to generate video");
+        }
+    } catch(e) {
+        console.error("Video generation error:", e);
+        document.getElementById("aiVideoLoading").classList.add("hidden");
+        document.getElementById("aiSpeaking").classList.add("hidden");
+        setTimeout(startListening, 2000);
+    }
+}
+
+function resetAvatarMouth() {
+    // No longer needed with video approach
+}
+
 async function startListening() {
     // Skip listening for text mode
     if(currentMode === "text") return;
@@ -438,12 +601,13 @@ async function startListening() {
         document.getElementById("micIcon").classList.add("recording");
         document.getElementById("recordingStatus").innerHTML = "🔴 LIVE RECORDING - Speak clearly...";
     } else {
-        document.getElementById("videoMicIcon").classList.add("recording");
         document.getElementById("videoStatus").innerHTML = "🔴 LIVE VIDEO - Speak to camera...";
         document.getElementById("videoPreview").classList.remove("hidden");
+        document.getElementById("videoCameraPlaceholder").classList.add("hidden");
+        document.getElementById("aiPresenterVideo").classList.add("hidden");
     }
     
-    document.getElementById("instructionText").innerHTML = "Take up to 30 seconds to answer";
+    document.getElementById("instructionText").innerHTML = "Recording until 5 seconds of silence. Speak naturally.";
     
     try {
         const constraints = currentMode === "video" ? 
@@ -463,6 +627,17 @@ async function startListening() {
         audioContext = new (window.AudioContext || window.webkitAudioContext)();
         const source = audioContext.createMediaStreamSource(stream);
         
+        analyser = audioContext.createAnalyser();
+        analyser.fftSize = 2048;
+        source.connect(analyser);
+        dataArray = new Uint8Array(analyser.fftSize);
+        silenceStartTime = null;
+
+        if (silenceMonitor) {
+            clearInterval(silenceMonitor);
+            silenceMonitor = null;
+        }
+        
         mediaRecorder = new MediaRecorder(stream, { 
             mimeType: currentMode === "video" ? 'video/webm;codecs=vp9' : 'audio/webm;codecs=opus'
         });
@@ -476,14 +651,32 @@ async function startListening() {
         mediaRecorder.start(100);
         isRecording = true;
         
-        // Fixed 30-second answer period - no silence detection
-        setTimeout(() => {
-            if(isRecording) {
-                console.log("Answer period complete - stopping recording");
-                mediaRecorder.stop();
-                isRecording = false;
+        document.getElementById("instructionText").innerHTML = "Recording until 5 seconds of silence. Speak naturally.";
+        
+        silenceMonitor = setInterval(() => {
+            analyser.getByteTimeDomainData(dataArray);
+            let sum = 0;
+            for (let i = 0; i < dataArray.length; i++) {
+                const value = dataArray[i] - 128;
+                sum += value * value;
             }
-        }, 30000);
+            const rms = Math.sqrt(sum / dataArray.length);
+            const db = rms > 0 ? 20 * Math.log10(rms / 128) : -100;
+
+            if (db < silenceThreshold) {
+                if (!silenceStartTime) {
+                    silenceStartTime = Date.now();
+                } else if (Date.now() - silenceStartTime > minSilenceDuration && isRecording) {
+                    console.log("Silence detected, stopping recording");
+                    mediaRecorder.stop();
+                    isRecording = false;
+                    clearInterval(silenceMonitor);
+                    silenceMonitor = null;
+                }
+            } else {
+                silenceStartTime = null;
+            }
+        }, 200);
         
     } catch(err) {
         console.error("Media error:", err);
@@ -494,14 +687,13 @@ async function startListening() {
 
 function processRecording(chunks) {
     isRecording = false;
-    
-    // Keep audio context alive for next question (don't close it)
-    // For video, keep the stream alive - don't pause
+    if (silenceMonitor) {
+        clearInterval(silenceMonitor);
+        silenceMonitor = null;
+    }
     
     document.getElementById("listeningIndicator").classList.add("hidden");
     document.getElementById("micIcon").classList.remove("recording");
-    document.getElementById("videoMicIcon").classList.remove("recording");
-    // Don't pause video - keep it live for continuous meeting feel
     
     if (chunks.length === 0) {
         document.getElementById("result").innerText = "No audio detected. Retrying question...";
@@ -515,57 +707,83 @@ function processRecording(chunks) {
 }
 
 async function submitForAnalysis(blob) {
-    document.getElementById("result").innerText = "🤖 AI Analyzing your response...";
-    document.getElementById("recordingStatus").textContent = "Processing with AI...";
+    // Store response for later batch analysis - no analysis yet
+    rawResponses.push({
+        question: currentQuestionText,
+        mode: currentMode,
+        data: blob
+    });
     
-    const formData = new FormData();
-    const fileKey = currentMode === "video" ? 'video' : 'audio';
-    formData.append(fileKey, blob, `q${currentQuestion + 1}.${currentMode}`);
-    formData.append('question', currentQuestionText);
+    document.getElementById("result").innerText = "✅ Response recorded!";
+    document.getElementById("recordingStatus").textContent = "";
     
-    try {
-        const endpoint = currentMode === "video" ? "/evaluate_video" : "/evaluate_audio";
-        let res = await fetch(endpoint, {method: "POST", body: formData});
-        let data = await res.json();
-        
-        if (data.status === "success") {
-            const cleanFeedback = data.feedback
-                .replace(/\*\*(.*?)\*\*/g, '$1')
-                .replace(/\*(.*?)\*/g, '• $1')
-                .replace(/###\s*/g, '')
-                .replace(/#{1,6}\s*/g, '')
-                .trim();
-            
-            // Store feedback but don't display yet - only show at end
-            feedbacks.push({
-                question: currentQuestionText,
-                feedback: cleanFeedback,
-                transcript: data.transcript
-            });
-            
-            document.getElementById("recordingStatus").textContent = "✅ Recorded! Next question in 8 seconds...";
-            
-            currentQuestion++;
-            // Auto-advance after 8 seconds
-            setTimeout(() => generateAndSpeakQuestion(), 8000);
-            
-        } else {
-            document.getElementById("result").innerText = "Analysis failed. Retrying question...";
-            setTimeout(() => generateAndSpeakQuestion(), 3000);
+    currentQuestion++;
+    
+    // Move to next question immediately without analyzing
+    setTimeout(() => generateAndSpeakQuestion(), 500);
+}
+
+async function analyzeAllResponses() {
+    // Batch analyze all recorded responses in parallel
+    const analysisPromises = rawResponses.map(async (response) => {
+        try {
+            if (response.mode === "text") {
+                // Text response
+                const res = await fetch("/evaluate_text", {
+                    method: "POST",
+                    headers: {"Content-Type": "application/json"},
+                    body: JSON.stringify({question: response.question, answer: response.data})
+                });
+                const data = await res.json();
+                if (data.status === "success") {
+                    const cleanFeedback = data.feedback
+                        .replace(/\*\*(.*?)\*\*/g, '$1')
+                        .replace(/\*(.*?)\*/g, '• $1')
+                        .replace(/###\s*/g, '')
+                        .replace(/#{1,6}\s*/g, '')
+                        .trim();
+                    return {question: response.question, feedback: cleanFeedback, transcript: response.data};
+                }
+            } else {
+                // Audio or video response
+                const formData = new FormData();
+                const fileKey = response.mode === "video" ? 'video' : 'audio';
+                formData.append(fileKey, response.data, `q.${response.mode}`);
+                formData.append('question', response.question);
+                
+                const endpoint = response.mode === "video" ? "/evaluate_video" : "/evaluate_audio";
+                const res = await fetch(endpoint, {method: "POST", body: formData});
+                const data = await res.json();
+                if (data.status === "success") {
+                    const cleanFeedback = data.feedback
+                        .replace(/\*\*(.*?)\*\*/g, '$1')
+                        .replace(/\*(.*?)\*/g, '• $1')
+                        .replace(/###\s*/g, '')
+                        .replace(/#{1,6}\s*/g, '')
+                        .trim();
+                    return {question: response.question, feedback: cleanFeedback, transcript: data.transcript};
+                }
+            }
+        } catch(e) {
+            console.error("Analysis error:", e);
         }
-        
-    } catch(e) {
-        console.error("Submit error:", e);
-        document.getElementById("result").innerText = "Network error. Retrying...";
-        setTimeout(() => generateAndSpeakQuestion(), 3000);
-    }
+        return null;
+    });
+    
+    const results = await Promise.all(analysisPromises);
+    feedbacks = results.filter(r => r !== null);
+    return feedbacks;
 }
 
 async function generateOverallFeedback() {
-    document.getElementById("result").innerText = "🎉 Generating final professional report...";
+    document.getElementById("result").innerText = "🎉 Analyzing all responses and generating professional report...";
     document.getElementById("aiSpeaking").classList.remove("hidden");
     
     try {
+        // First, analyze all recorded responses
+        await analyzeAllResponses();
+        
+        // Then generate overall feedback
         let res = await fetch("/overall_feedback", {
             method: "POST",
             headers: {"Content-Type": "application/json"},
@@ -708,36 +926,17 @@ function submitTextAnswer() {
 }
 
 async function submitForAnalysisText(text) {
-    document.getElementById("result").innerText = "🤖 AI Analyzing your text response...";
+    // Store response for later batch analysis - no analysis yet
+    rawResponses.push({
+        question: currentQuestionText,
+        mode: "text",
+        data: text
+    });
     
-    try {
-        let res = await fetch("/evaluate_text", {
-            method: "POST",
-            headers: {"Content-Type": "application/json"},
-            body: JSON.stringify({question: currentQuestionText, answer: text})
-        });
-        
-        let data = await res.json();
-        if (data.status === "success") {
-            const cleanFeedback = data.feedback.replace(/\*\*(.*?)\*\*/g, '$1').replace(/\*(.*?)\*/g, '• $1').trim();
-            
-            const feedbackHtml = `<div class="bg-gradient-to-r from-emerald-50 to-teal-50 p-6 rounded-2xl border-l-4 border-emerald-500">
-                <div class="flex items-start justify-between mb-4">
-                    <h4 class="font-bold text-lg">Question ${currentQuestion + 1}</h4>
-                    <span class="text-sm bg-emerald-200 px-3 py-1 rounded-full text-emerald-800">${currentQuestionText}</span>
-                </div>
-                <div class="whitespace-pre-wrap text-sm leading-relaxed mb-4">${cleanFeedback}</div>
-            </div>`;
-            
-            feedbacks.push({question: currentQuestionText, feedback: cleanFeedback});
-            document.getElementById("feedbackPanel").innerHTML += feedbackHtml;
-            
-            currentQuestion++;
-            setTimeout(() => generateAndSpeakQuestion(), 2000);
-        }
-    } catch(e) {
-        console.error(e);
-    }
+    document.getElementById("result").innerText = "✅ Response recorded!";
+    
+    currentQuestion++;
+    generateAndSpeakQuestion();
 }
 
 window.exportFeedback = exportFeedback;

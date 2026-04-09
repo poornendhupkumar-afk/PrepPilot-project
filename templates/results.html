@@ -21,12 +21,12 @@ body { font-family: 'Inter', sans-serif; }
 
 <!-- HEADER -->
 <header class="bg-white border-b px-6 py-4 flex items-center justify-between shrink-0">
-    <div class="flex items-center gap-3">
+    <a href="/" class="flex items-center gap-3 hover:opacity-75 transition-opacity cursor-pointer">
         <div class="bg-indigo-600 p-2 rounded-lg text-white">
             <i data-lucide="brain" class="w-5 h-5"></i>
         </div>
         <h1 class="text-xl font-bold">Interview Helper <span class="text-indigo-600">AI</span></h1>
-    </div>
+    </a>
 
     <select id="responseMode" class="bg-slate-100 px-4 py-2 rounded-lg text-sm">
         <option value="text">Text Only</option>
@@ -48,14 +48,37 @@ body { font-family: 'Inter', sans-serif; }
 <div>
 <label class="text-sm">Role</label>
 <select id="role" class="w-full mt-1 border rounded-lg px-3 py-2">
-<option>Software Developer</option>
+<option>Accountant</option>
+<option>Backend Developer</option>
+<option>Blockchain Developer</option>
+<option>Business Analyst</option>
+<option>Cloud Architect</option>
+<option>Consultant</option>
+<option>Cybersecurity Analyst</option>
 <option>Data Analyst</option>
+<option>Data Scientist</option>
+<option>DevOps Engineer</option>
+<option>Finance Manager</option>
 <option>Frontend Developer</option>
+<option>Full Stack Developer</option>
+<option>HR Manager</option>
+<option>Machine Learning Engineer</option>
+<option>Marketing Manager</option>
+<option>Product Designer</option>
+<option>Product Manager</option>
+<option>Project Manager</option>
+<option>QA Engineer</option>
+<option>Sales Manager</option>
+<option>Scrum Master</option>
+<option>Security Engineer</option>
+<option>Site Reliability Engineer</option>
+<option>Solutions Architect</option>
+<option>Software Developer</option>
+<option>Systems Administrator</option>
 <option>Teacher</option>
+<option>Technical Writer</option>
+<option>UX/UI Designer</option>
 <option></option>
-<option>Teacher</option>
-<option>Teacher</option>
-<option>Teacher</option>
 </select>
 </div>
 
@@ -184,6 +207,14 @@ let mediaRecorder = null;
 let recordedChunks = [];
 let audioStream = null;
 let videoStream = null;
+let audioContext = null;
+let analyser = null;
+let dataArray = null;
+let silenceMonitor = null;
+let silenceStartTime = null;
+let silenceThreshold = -40;
+let minSilenceDuration = 5000;
+let shouldAutoSubmit = true;
 
 let modeData = {
     text:{answers:[],feedbacks:[]},
@@ -220,9 +251,18 @@ function showModeSection(){
 }
 
 function stopAllRecordings(){
+    if(silenceMonitor){
+        clearInterval(silenceMonitor);
+        silenceMonitor = null;
+    }
     if(mediaRecorder){
+        shouldAutoSubmit = false;
         mediaRecorder.stop();
         mediaRecorder = null;
+    }
+    if(audioContext){
+        audioContext.close();
+        audioContext = null;
     }
     if(audioStream){
         audioStream.getTracks().forEach(track => track.stop());
@@ -232,6 +272,9 @@ function stopAllRecordings(){
         videoStream.getTracks().forEach(track => track.stop());
         videoStream = null;
     }
+    analyser = null;
+    dataArray = null;
+    silenceStartTime = null;
     
     // Reset UI
     document.getElementById("startRecording").classList.remove("hidden");
@@ -299,18 +342,56 @@ document.getElementById("startRecording").onclick = async function(){
         
         mediaRecorder.onstop = () => {
             const audioBlob = new Blob(recordedChunks, {type: 'audio/wav'});
-            const audioUrl = URL.createObjectURL(audioBlob);
-            const audio = document.getElementById("audioPlayback");
-            audio.src = audioUrl;
-            audio.classList.remove("hidden");
-            document.getElementById("submitAudioBtn").classList.remove("hidden");
+            document.getElementById("recordingStatus").textContent = "Recording complete. Analyzing...";
+            document.getElementById("stopRecording").classList.add("hidden");
+            document.getElementById("startRecording").classList.remove("hidden");
+            if (shouldAutoSubmit) {
+                submitAudioAnswer(audioBlob);
+            }
         };
         
+        shouldAutoSubmit = true;
         mediaRecorder.start();
         document.getElementById("startRecording").classList.add("hidden");
         document.getElementById("stopRecording").classList.remove("hidden");
-        document.getElementById("recordingStatus").textContent = "Recording... speak now";
+        document.getElementById("recordingStatus").textContent = "Recording... speak naturally until silence";
         document.getElementById("stopRecording").focus();
+
+        if(audioContext){
+            audioContext.close();
+        }
+        audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        const source = audioContext.createMediaStreamSource(audioStream);
+        analyser = audioContext.createAnalyser();
+        analyser.fftSize = 2048;
+        source.connect(analyser);
+        dataArray = new Uint8Array(analyser.fftSize);
+        silenceStartTime = null;
+
+        if(silenceMonitor){
+            clearInterval(silenceMonitor);
+        }
+        silenceMonitor = setInterval(() => {
+            analyser.getByteTimeDomainData(dataArray);
+            let sum = 0;
+            for (let i = 0; i < dataArray.length; i++) {
+                const value = dataArray[i] - 128;
+                sum += value * value;
+            }
+            const rms = Math.sqrt(sum / dataArray.length);
+            const db = rms > 0 ? 20 * Math.log10(rms / 128) : -100;
+            if (db < silenceThreshold) {
+                if (!silenceStartTime) {
+                    silenceStartTime = Date.now();
+                } else if (Date.now() - silenceStartTime > minSilenceDuration && mediaRecorder && mediaRecorder.state === 'recording') {
+                    mediaRecorder.stop();
+                    clearInterval(silenceMonitor);
+                    silenceMonitor = null;
+                }
+            } else {
+                silenceStartTime = null;
+            }
+        }, 200);
     } catch(err) {
         alert("Error accessing microphone: " + err.message);
     }
@@ -319,14 +400,15 @@ document.getElementById("startRecording").onclick = async function(){
 document.getElementById("stopRecording").onclick = function(){
     if(mediaRecorder && mediaRecorder.state === "recording"){
         mediaRecorder.stop();
+        clearInterval(silenceMonitor);
+        silenceMonitor = null;
         document.getElementById("stopRecording").classList.add("hidden");
         document.getElementById("startRecording").classList.remove("hidden");
         document.getElementById("recordingStatus").textContent = "Processing audio...";
     }
 };
 
-async function submitAudioAnswer(){
-    const audioBlob = new Blob(recordedChunks, {type: 'audio/wav'});
+async function submitAudioAnswer(audioBlob){
     const formData = new FormData();
     formData.append('audio', audioBlob, 'answer.wav');
     
@@ -368,17 +450,55 @@ document.getElementById("startVideo").onclick = async function(){
         
         mediaRecorder.onstop = () => {
             const videoBlob = new Blob(recordedChunks, {type: 'video/webm'});
-            const videoUrl = URL.createObjectURL(videoBlob);
-            const video = document.getElementById("videoPlayback");
-            video.src = videoUrl;
-            video.classList.remove("hidden");
-            document.getElementById("submitVideoBtn").classList.remove("hidden");
+            document.getElementById("videoStatus").textContent = "Recording complete. Analyzing...";
+            document.getElementById("stopVideo").classList.add("hidden");
+            document.getElementById("startVideo").classList.remove("hidden");
+            if (shouldAutoSubmit) {
+                submitVideoAnswer(videoBlob);
+            }
         };
         
+        shouldAutoSubmit = true;
         mediaRecorder.start();
         document.getElementById("startVideo").classList.add("hidden");
         document.getElementById("stopVideo").classList.remove("hidden");
-        document.getElementById("videoStatus").textContent = "Recording video...";
+        document.getElementById("videoStatus").textContent = "Recording... speak naturally until silence";
+
+        if(audioContext){
+            audioContext.close();
+        }
+        audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        const source = audioContext.createMediaStreamSource(videoStream);
+        analyser = audioContext.createAnalyser();
+        analyser.fftSize = 2048;
+        source.connect(analyser);
+        dataArray = new Uint8Array(analyser.fftSize);
+        silenceStartTime = null;
+
+        if(silenceMonitor){
+            clearInterval(silenceMonitor);
+        }
+        silenceMonitor = setInterval(() => {
+            analyser.getByteTimeDomainData(dataArray);
+            let sum = 0;
+            for (let i = 0; i < dataArray.length; i++) {
+                const value = dataArray[i] - 128;
+                sum += value * value;
+            }
+            const rms = Math.sqrt(sum / dataArray.length);
+            const db = rms > 0 ? 20 * Math.log10(rms / 128) : -100;
+            if (db < silenceThreshold) {
+                if (!silenceStartTime) {
+                    silenceStartTime = Date.now();
+                } else if (Date.now() - silenceStartTime > minSilenceDuration && mediaRecorder && mediaRecorder.state === 'recording') {
+                    mediaRecorder.stop();
+                    clearInterval(silenceMonitor);
+                    silenceMonitor = null;
+                }
+            } else {
+                silenceStartTime = null;
+            }
+        }, 200);
     } catch(err) {
         alert("Error accessing camera/microphone: " + err.message);
     }
@@ -387,6 +507,8 @@ document.getElementById("startVideo").onclick = async function(){
 document.getElementById("stopVideo").onclick = function(){
     if(mediaRecorder && mediaRecorder.state === "recording"){
         mediaRecorder.stop();
+        clearInterval(silenceMonitor);
+        silenceMonitor = null;
         document.getElementById("stopVideo").classList.add("hidden");
         document.getElementById("startVideo").classList.remove("hidden");
         document.getElementById("videoStatus").textContent = "Processing video...";
@@ -394,8 +516,7 @@ document.getElementById("stopVideo").onclick = function(){
     }
 };
 
-async function submitVideoAnswer(){
-    const videoBlob = new Blob(recordedChunks, {type: 'video/webm'});
+async function submitVideoAnswer(videoBlob){
     const formData = new FormData();
     formData.append('video', videoBlob, 'answer.webm');
     
