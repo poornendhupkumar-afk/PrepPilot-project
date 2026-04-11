@@ -3,9 +3,3 @@ gunicorn
 openai
 python-dotenv
 requests
-librosa
-numpy
-scipy
-opencv-contrib-python
-torch
-torchvision

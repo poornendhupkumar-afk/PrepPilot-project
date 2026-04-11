@@ -98,50 +98,49 @@ def evaluate_audio():
         finally:
             os.unlink(path)
         
-        prompt = f"""CRITICAL INTERVIEW EVALUATION
+        prompt = f"""INTERVIEW ANSWER EVALUATION
 Question: {question}
 Candidate's Answer: {transcript}
 
-Evaluate using STRICT criteria:
+Evaluate using FAIR and BALANCED criteria:
 
 SCORING RUBRIC:
 0-2: Off-topic, gibberish, incoherent, no relevant content
-3-4: Vague, mostly irrelevant, minimal understanding
-5-6: Basic response, somewhat relevant, lacks depth
-7-8: Good response, relevant, well-structured, solid understanding
-9-10: Excellent response, demonstrates deep expertise, clear thinking
-
-CRITICAL RULE: If answer is gibberish or off-topic, score 1-3. Never reward poor content with high scores.
+3-4: Vague, mostly irrelevant, minimal understanding shown
+5-6: Basic response, somewhat relevant, lacks depth but shows some understanding
+7-8: Good response, relevant, well-structured, solid understanding demonstrated
+9-10: Excellent response, demonstrates expertise, clear thinking, comprehensive answer
 
 Evaluate:
 - Relevance to the question (0-10)
 - Technical accuracy and depth (0-10)
 - Clarity and structure (0-10)
+- Grammar and language proficiency (0-10)
 - Professionalism (0-10)
 
 Format exactly as:
 
 Strengths:
-- Maximum 2 points if any exist
-- If answer is poor/off-topic: None - response was off-topic or incoherent
+- List 1-2 positive aspects of the response
+- If answer is poor: Focus on any salvageable elements
 
 Areas for Improvement:
-- 2-3 specific criticisms
-- Be direct about gaps
+- 2-3 specific suggestions for enhancement
+- Be constructive and helpful
 
 Quality Assessment:
-- 1-2 sentences on content relevance
+- 1-2 sentences on overall content quality and relevance
 
 Final Score: X/10
 - Justify score based on above criteria
-- Be strict: gibberish gets 1-3, not 7+
+- Be fair: good answers should score 7-10, poor answers 1-4
 
 No markdown symbols. Plain text only."""
         response = client.chat.completions.create(
             model="gpt-4o",
             messages=[{"role": "user", "content": prompt}],
-            temperature=0.7,
-            max_tokens=350
+            temperature=0.8,
+            max_tokens=400
         )
         
         feedback = response.choices[0].message.content.strip()
@@ -158,93 +157,91 @@ No markdown symbols. Plain text only."""
 def _run_full_analysis(job_id, question, transcript, mode='audio'):
     try:
         if mode == 'video':
-            prompt = f"""CRITICAL VIDEO INTERVIEW EVALUATION
+                prompt = f"""VIDEO INTERVIEW ANSWER EVALUATION
 Question: {question}
 Candidate's Spoken Content: {transcript}
 
-Evaluate using STRICT criteria:
+Evaluate using FAIR and BALANCED criteria:
 
 SCORING RUBRIC:
 0-2: Off-topic, gibberish, incoherent, no relevant content
-3-4: Vague, mostly irrelevant, minimal understanding
-5-6: Basic response, somewhat relevant, lacks delivery quality
-7-8: Good response, relevant, well-structured, confident delivery
-9-10: Excellent response, demonstrates expertise, clear communication
-
-CRITICAL RULE: If answer is gibberish or off-topic, score 1-3. Never reward poor content.
+3-4: Vague, mostly irrelevant, minimal understanding shown
+5-6: Basic response, somewhat relevant, lacks depth but shows some understanding
+7-8: Good response, relevant, well-structured, solid understanding demonstrated
+9-10: Excellent response, demonstrates expertise, clear communication, comprehensive answer
 
 Evaluate BOTH content and delivery:
 - Relevance and accuracy (0-10)
 - Depth of understanding (0-10)
 - Communication clarity (0-10)
+- Grammar and language proficiency (0-10)
 - Confidence and professionalism (0-10)
 
 Format exactly as:
 
 Content Quality:
-- 1-2 points if on-topic and correct
-- If off-topic or gibberish: None - response was incoherent
+- 1-2 points on the substance of the answer
+- Focus on what was said, not how
 
 Delivery Quality:
-- 1-2 points on communication
-- Specific criticism if weak
+- 1-2 points on communication effectiveness
+- Note confidence, clarity, pacing
 
 Areas for Development:
-- 2-3 specific improvements
+- 2-3 specific improvements for content and delivery
 
 Quality Assessment:
-- 1-2 sentences on overall relevance
+- 1-2 sentences on overall performance
 
 Final Score: X/10
-- Justify based on content and delivery
-- Be strict with poor responses
+- Justify based on combined content and delivery
+- Be fair: good answers should score 7-10, poor answers 1-4
 
 No markdown. Plain text."""
         else:
-            prompt = f"""CRITICAL INTERVIEW EVALUATION
+            prompt = f"""INTERVIEW ANSWER EVALUATION
 Question: {question}
 Candidate's Answer: {transcript}
 
-Evaluate using STRICT criteria:
+Evaluate using FAIR and BALANCED criteria:
 
 SCORING RUBRIC:
-0-2: Off-topic, gibberish, incoherent
-3-4: Vague, mostly irrelevant
-5-6: Basic, somewhat relevant, lacks depth
-7-8: Good, relevant, well-structured
-9-10: Excellent, demonstrates expertise
-
-CRITICAL RULE: If answer is gibberish or off-topic, score 1-3. Never reward poor content with high scores.
+0-2: Off-topic, gibberish, incoherent, no relevant content
+3-4: Vague, mostly irrelevant, minimal understanding shown
+5-6: Basic response, somewhat relevant, lacks depth but shows some understanding
+7-8: Good response, relevant, well-structured, solid understanding demonstrated
+9-10: Excellent response, demonstrates expertise, clear thinking, comprehensive answer
 
 Analyze:
 - Relevance to question (0-10)
-- Technical accuracy (0-10)  
+- Technical accuracy (0-10)
 - Clarity and structure (0-10)
+- Grammar and language proficiency (0-10)
 - Professionalism (0-10)
 
 Format exactly as:
 
 Strengths:
-- Maximum 2 points if any exist
-- If poor: None - response was off-topic or incoherent
+- List 1-2 positive aspects of the response
+- Focus on what was done well
 
 Areas for Improvement:
-- 2-3 specific criticisms
-- Be direct about gaps
+- 2-3 specific suggestions for enhancement
+- Be constructive and helpful
 
 Quality Assessment:
 - 1-2 sentences on content relevance
 
 Final Score: X/10
-- Justify strictly
-- Gibberish gets 1-3, not 7+
+- Justify fairly based on above criteria
+- Be fair: good answers should score 7-10, poor answers 1-4
 
 No markdown. Plain text."""
         response = client.chat.completions.create(
             model="gpt-4o",
             messages=[{"role": "user", "content": prompt}],
-            temperature=0.7,
-            max_tokens=350
+            temperature=0.8,
+            max_tokens=400
         )
         feedback = response.choices[0].message.content.strip()
         analysis_results[job_id] = {"status": "done", "feedback": feedback, "transcript": transcript}
@@ -352,53 +349,52 @@ def evaluate_video():
     finally:
         os.unlink(path)
     
-    prompt = f"""CRITICAL VIDEO INTERVIEW EVALUATION
+    prompt = f"""VIDEO INTERVIEW ANSWER EVALUATION
 Question: {question}
 Spoken Content: {transcript}
 
-Evaluate using STRICT criteria:
+Evaluate using FAIR and BALANCED criteria:
 
 SCORING RUBRIC:
-0-2: Off-topic, gibberish, incoherent
-3-4: Vague, mostly irrelevant, minimal understanding
-5-6: Basic, somewhat relevant, lacks delivery quality
-7-8: Good, relevant, well-structured, confident
-9-10: Excellent, demonstrates expertise and clear communication
-
-CRITICAL RULE: If answer is gibberish or off-topic, score 1-3.
+0-2: Off-topic, gibberish, incoherent, no relevant content
+3-4: Vague, mostly irrelevant, minimal understanding shown
+5-6: Basic response, somewhat relevant, lacks depth but shows some understanding
+7-8: Good response, relevant, well-structured, solid understanding demonstrated
+9-10: Excellent response, demonstrates expertise, clear communication, comprehensive answer
 
 Evaluate BOTH content and delivery:
 - Relevance and accuracy (0-10)
 - Depth of understanding (0-10)
 - Communication clarity (0-10)
+- Grammar and language proficiency (0-10)
 - Confidence and professionalism (0-10)
 
 Format exactly as:
 
 Content Quality:
-- 1-2 points if on-topic
-- If off-topic or gibberish: None - incoherent or irrelevant
+- 1-2 points on the substance of the answer
+- Focus on what was said, not how
 
 Delivery Quality:
-- 1-2 points on communication
-- Specific feedback if weak
+- 1-2 points on communication effectiveness
+- Note confidence, clarity, pacing
 
 Areas for Development:
-- 2-3 specific improvements
+- 2-3 specific improvements for content and delivery
 
 Quality Assessment:
 - 1-2 sentences on overall performance
 
 Final Score: X/10
 - Justify based on combined content and delivery
-- Be strict with poor responses
+- Be fair: good answers should score 7-10, poor answers 1-4
 
 No markdown. Plain text."""
     response = client.chat.completions.create(
         model="gpt-4o",
         messages=[{"role": "user", "content": prompt}],
-        temperature=0.7,
-        max_tokens=350
+        temperature=0.8,
+        max_tokens=400
     )
     
     return jsonify({
@@ -412,43 +408,42 @@ def evaluate_text():
     data = request.json
     question = data.get("question", "")
     answer = data.get("answer", "")
-    prompt = f"""CRITICAL TEXT ANSWER EVALUATION
+    prompt = f"""TEXT ANSWER EVALUATION
 Question: {question}
 Candidate's Answer: {answer}
 
-Evaluate using STRICT criteria:
+Evaluate using FAIR and BALANCED criteria:
 
 SCORING RUBRIC:
-0-2: Off-topic, gibberish, incoherent
-3-4: Vague, mostly irrelevant
-5-6: Basic, somewhat relevant, lacks depth
-7-8: Good, relevant, well-structured
-9-10: Excellent, demonstrates expertise
-
-CRITICAL RULE: If answer is gibberish or off-topic, score 1-3. Never give high scores for low quality.
+0-2: Off-topic, gibberish, incoherent, no relevant content
+3-4: Vague, mostly irrelevant, minimal understanding shown
+5-6: Basic response, somewhat relevant, lacks depth but shows some understanding
+7-8: Good response, relevant, well-structured, solid understanding demonstrated
+9-10: Excellent response, demonstrates expertise, clear thinking, comprehensive answer
 
 Analyze:
 - Relevance (0-10)
 - Technical accuracy (0-10)
 - Structure and clarity (0-10)
+- Grammar and language proficiency (0-10)
 - Completeness (0-10)
 
 Format exactly as:
 
 Key Strengths:
-- 2 points max if any exist
-- If poor quality: None
+- List 1-2 positive aspects of the response
+- Focus on what was done well
 
 Critical Gaps:
-- 2-3 specific weaknesses
-- Be direct about relevance issues
+- 2-3 specific areas that need improvement
+- Be constructive and specific
 
 Quality Assessment:
 - 1-2 sentences on content relevance to the question
 
 Final Score: X/10
-- Justify strictly
-- Gibberish gets 1-3, not 7+
+- Justify fairly based on above criteria
+- Be fair: good answers should score 7-10, poor answers 1-4
 
 No markdown. Plain text."""
 
@@ -456,8 +451,8 @@ No markdown. Plain text."""
         response = client.chat.completions.create(
             model="gpt-4o",
             messages=[{"role": "user", "content": prompt}],
-            temperature=0.7,
-            max_tokens=350
+            temperature=0.8,
+            max_tokens=400
         )
         feedback = response.choices[0].message.content.strip()
         return jsonify({"status": "success", "feedback": feedback})
@@ -488,7 +483,7 @@ def overall_feedback():
     
     avg_score = sum(scores) / len(scores) if scores else 5
     
-    prompt = f"""COMPREHENSIVE INTERVIEW SUMMARY - CRITICAL ASSESSMENT
+    prompt = f"""COMPREHENSIVE INTERVIEW SUMMARY - BALANCED ASSESSMENT
 
 Role: {role}
 Individual Scores: {scores}
@@ -497,41 +492,42 @@ Average Score: {avg_score:.1f}/10
 DETAILED RESPONSES:
 {feedback_summary}
 
-CRITICAL RULES FOR THIS ASSESSMENT:
-1. If most individual scores are 1-3 (gibberish/off-topic), overall score MUST be 1-3
-2. If individual scores are consistently low, do NOT create positive analysis
-3. Never contradict individual poor scores with "showed understanding" phrasing
-4. If candidate gave same/similar answer to all questions, flag this
-5. Overall score must align with average of individual scores
+GUIDELINES FOR THIS ASSESSMENT:
+1. Provide a fair and balanced evaluation based on actual performance
+2. Recognize genuine strengths when they exist
+3. Offer constructive feedback for improvement
+4. Overall score should reflect the average of individual scores
+5. If responses show understanding, acknowledge it appropriately
 
-Generate STRICT final report:
+Generate a comprehensive final report:
 
 OVERALL COMPETENCY ASSESSMENT:
-- 2-3 sentences reflecting ACTUAL performance
-- If scores are 1-3: State explicitly that responses were incoherent or off-topic
-- Do not hallucinate strengths not demonstrated in responses
+- 2-3 sentences reflecting the candidate's actual performance level
+- Acknowledge both strengths and areas needing work
 
 Consistent Strengths:
-- List ONLY if clearly demonstrated in transcripts
-- If majority of answers were gibberish/incoherent: Write "None - responses were largely incoherent"
+- List key strengths demonstrated across responses
+- If responses were poor, focus on any positive elements
 
 Critical Areas for Development:
-- 3-4 areas based on actual transcript quality
-- Be specific about what was missing or wrong
+- 3-4 areas for improvement based on actual response patterns
+- Be specific and actionable
 
 INTERVIEW QUALITY SUMMARY:
-- 2-3 sentences matching individual score patterns
-- If low scores: state this clearly
+- 2-3 sentences summarizing overall interview performance
+- Reflect the quality shown in responses
 
 Recommendations for Improvement:
-- 2-3 concrete next steps
+- 2-3 concrete next steps for the candidate
 
 Final Overall Score: X/10
 RULE: Must closely match average individual scores.
-If average is 1-2, overall MUST be 1-3.
-If average is 3-4, overall MUST be 3-5.
-Never deviate more than 1 point from average.
-Justify score strictly based on performance shown.
+If average is 1-2, overall should be 1-3.
+If average is 3-4, overall should be 3-5.
+If average is 5-6, overall should be 5-7.
+If average is 7-8, overall should be 7-9.
+If average is 9-10, overall should be 9-10.
+Justify score based on performance shown.
 
 No markdown. Direct, honest assessment."""
 
@@ -539,35 +535,59 @@ No markdown. Direct, honest assessment."""
         response = client.chat.completions.create(
             model="gpt-4o",
             messages=[{"role": "user", "content": prompt}],
+            temperature=0.8,
             max_tokens=500
         )
         return jsonify({"feedback": response.choices[0].message.content.strip()})
     except:
         if avg_score < 3:
             return jsonify({"feedback": f"""OVERALL COMPETENCY ASSESSMENT:
-The candidate provided largely incoherent or off-topic responses throughout the interview. Responses did not demonstrate understanding of key {role} competencies.
+The candidate provided responses that showed limited understanding of the interview topics. While there were attempts to answer, the responses lacked depth and relevance to the questions asked.
 
 Consistent Strengths:
-None - responses were largely incoherent or off-topic.
+Some effort was made to respond to questions, showing willingness to participate in the interview process.
 
 Critical Areas for Development:
-1. Fundamentally improve answer relevance and coherence
-2. Demonstrate basic understanding of technical concepts
-3. Practice listening to and directly addressing questions
-4. Build foundational knowledge in core competencies
+1. Improve fundamental understanding of core concepts in {role} roles
+2. Practice providing more specific and relevant examples
+3. Work on structuring answers more clearly and comprehensively
+4. Focus on directly addressing what the question is asking
 
 INTERVIEW QUALITY SUMMARY:
-This interview demonstrated critical issues with coherence and relevance. Most answers were off-topic or difficult to parse, indicating substantial preparation needed.
+This interview revealed foundational gaps in knowledge and communication skills that would benefit from additional preparation and practice.
 
 Recommendations for Improvement:
-1. Review job description and prepare relevant examples
-2. Practice common interview questions with structured responses
-3. Consider coaching before next interview
+1. Review basic concepts and terminology for {role} positions
+2. Practice answering common interview questions with structured responses
+3. Consider additional training or coursework to build knowledge base
+4. Work with a mentor or coach to improve interview skills
 
-Final Overall Score: 1/10
-Responses were primarily incoherent or not substantive."""})
+Final Overall Score: {min(max(1, int(avg_score)), 10)}/10
+Responses showed basic participation but lacked the depth and accuracy expected for {role} roles."""})
         else:
-            return jsonify({"feedback": f"Final Overall Score: {min(max(1, int(avg_score)), 10)}/10"})
+            return jsonify({"feedback": f"""OVERALL COMPETENCY ASSESSMENT:
+The candidate demonstrated moderate understanding of {role} concepts with room for improvement in depth and specificity.
+
+Consistent Strengths:
+Good effort in responding to questions and basic understanding of key topics.
+
+Critical Areas for Development:
+1. Provide more detailed and specific examples
+2. Demonstrate deeper technical knowledge
+3. Improve answer structure and clarity
+4. Show more confidence in responses
+
+INTERVIEW QUALITY SUMMARY:
+Solid foundation with clear opportunities for growth in technical depth and communication effectiveness.
+
+Recommendations for Improvement:
+1. Practice with more complex scenarios
+2. Build confidence through additional experience
+3. Focus on providing concrete examples
+4. Work on answer organization and delivery
+
+Final Overall Score: {min(max(1, int(avg_score)), 10)}/10
+Good potential shown with clear areas for focused improvement."""})
 
 @app.route("/generate_presenter_video", methods=["POST"])
 def generate_presenter_video():
@@ -630,8 +650,11 @@ def generate_presenter_video():
 def apply_wav2lip(video_path, audio_path, output_path):
     """Combine video with audio using FFmpeg"""
     try:
-        # Use full path to ffmpeg.exe
-        ffmpeg_path = r"C:\ProgramData\chocolatey\bin\ffmpeg.exe"
+        # Auto-detect ffmpeg from system PATH
+        import shutil
+        ffmpeg_path = shutil.which("ffmpeg")
+        if not ffmpeg_path:
+            return {"status": "error", "error": "FFmpeg not found in system PATH. Please install FFmpeg."}
         
         cmd = [
             ffmpeg_path,
@@ -663,7 +686,7 @@ def apply_wav2lip(video_path, audio_path, output_path):
     except subprocess.TimeoutExpired:
         return {"status": "error", "error": "FFmpeg processing timed out"}
     except FileNotFoundError as e:
-        return {"status": "error", "error": f"FFmpeg not found at {ffmpeg_path}"}
+        return {"status": "error", "error": "FFmpeg not found. Please install FFmpeg and add it to system PATH."}
     except Exception as e:
         return {"status": "error", "error": str(e)}
 

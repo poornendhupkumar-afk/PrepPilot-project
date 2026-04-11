@@ -273,20 +273,7 @@ Press Start Interview to begin your real AI interview experience
 
 <!-- VIDEO INTERVIEW UI -->
 <div id="videoSection" class="space-y-6 hidden">
-<div class="flex gap-4 h-full bg-slate-100 rounded-lg border border-slate-300 p-4 overflow-hidden">
-    <!-- AI Presenter Video (Left) -->
-    <div class="flex-1 flex flex-col items-center justify-center bg-black rounded-lg shadow-2xl relative overflow-hidden">
-        <video id="aiPresenterVideo" autoplay controls controlsList="nodownload" class="w-full h-full object-cover"></video>
-        <div id="aiVideoLoading" class="absolute inset-0 flex items-center justify-center bg-black bg-opacity-70">
-            <div class="text-center">
-                <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-white mx-auto mb-4"></div>
-                <div class="text-white">Generating AI Presenter...</div>
-            </div>
-        </div>
-        <div class="absolute bottom-4 left-4 text-white text-sm font-bold bg-black bg-opacity-50 px-3 py-1 rounded">AI Interviewer</div>
-    </div>
-    
-    <!-- User Video (Right) -->
+<div class="flex h-full bg-slate-100 rounded-lg border border-slate-300 p-4 overflow-hidden">
     <div class="flex-1 flex flex-col items-center justify-center bg-black rounded-lg shadow-2xl relative overflow-hidden">
         <video id="videoPreview" autoplay muted playsinline class="w-full h-full object-cover hidden"></video>
         <div id="videoCameraPlaceholder" class="w-24 h-24 bg-gradient-to-r from-blue-500 to-indigo-600 rounded-full flex items-center justify-center text-white text-4xl shadow-2xl">
@@ -297,9 +284,7 @@ Press Start Interview to begin your real AI interview experience
 </div>
 
 <div id="videoStatus" class="text-lg font-semibold text-gray-800 mb-2 text-center">Ready for Video Interview</div>
-<div class="text-sm text-gray-600 text-center max-w-md">Listen to the AI interviewer and answer naturally - look at the camera</div>
-
-<audio id="aiVideoAudio" class="hidden"></audio>
+<div class="text-sm text-gray-600 text-center max-w-md">AI question will play aloud, then your camera will record your answer.</div>
 </div>
 
 <!-- TEXT UI -->
@@ -526,11 +511,7 @@ async function generateAndSpeakQuestion(){
 async function speakQuestion(text) {
     document.getElementById("aiSpeakingText").textContent = "AI Speaking...";
     
-    if(currentMode === "video") {
-        // Generate AI presenter video for this question
-        await generateAIPresenterVideo(text);
-    } else if ('speechSynthesis' in window) {
-        // Audio mode: just use TTS
+    if ('speechSynthesis' in window) {
         speechSynthesis.cancel();
         const utterance = new SpeechSynthesisUtterance(text);
         utterance.rate = 0.85;
@@ -551,44 +532,6 @@ async function speakQuestion(text) {
     }
 }
 
-async function generateAIPresenterVideo(question) {
-    // Call backend to generate AI presenter video
-    document.getElementById("aiVideoLoading").classList.remove("hidden");
-    
-    try {
-        const res = await fetch("/generate_presenter_video", {
-            method: "POST",
-            headers: {"Content-Type": "application/json"},
-            body: JSON.stringify({text: question})
-        });
-        
-        const data = await res.json();
-        if(data.status === "success" && data.video_url) {
-            document.getElementById("aiPresenterVideo").src = data.video_url;
-            document.getElementById("aiVideoLoading").classList.add("hidden");
-            
-            // Wait for video to finish playing
-            return new Promise((resolve) => {
-                document.getElementById("aiPresenterVideo").onended = () => {
-                    document.getElementById("aiSpeaking").classList.add("hidden");
-                    setTimeout(startListening, 1500);
-                    resolve();
-                };
-            });
-        } else {
-            throw new Error("Failed to generate video");
-        }
-    } catch(e) {
-        console.error("Video generation error:", e);
-        document.getElementById("aiVideoLoading").classList.add("hidden");
-        document.getElementById("aiSpeaking").classList.add("hidden");
-        setTimeout(startListening, 2000);
-    }
-}
-
-function resetAvatarMouth() {
-    // No longer needed with video approach
-}
 
 async function startListening() {
     // Skip listening for text mode
@@ -604,7 +547,6 @@ async function startListening() {
         document.getElementById("videoStatus").innerHTML = "🔴 LIVE VIDEO - Speak to camera...";
         document.getElementById("videoPreview").classList.remove("hidden");
         document.getElementById("videoCameraPlaceholder").classList.add("hidden");
-        document.getElementById("aiPresenterVideo").classList.add("hidden");
     }
     
     document.getElementById("instructionText").innerHTML = "Recording until 5 seconds of silence. Speak naturally.";
