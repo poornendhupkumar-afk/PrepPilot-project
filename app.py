@@ -44,13 +44,26 @@ def generate():
     difficulty = data.get("difficulty", "any")
     used_questions = data.get("usedQuestions", [])
     
-    # Create prompt to avoid duplicates
-    used_str = " | ".join([q[:30] + "..." for q in used_questions[-3:]])  # Last 3 questions
-    prompt = f"""Senior {role} interviewer. Generate ONE COMPLETELY NEW interview question DIFFERENT from: {used_str}
+    # Define difficulty constraints for the AI
+    diff_guidelines = {
+        "Easy": "Focus on fundamental concepts, basic definitions, and entry-level terminology.",
+        "Medium": "Focus on practical applications, situational scenarios, and mid-level problem solving.",
+        "Hard": "Focus on advanced architecture, system design, complex edge cases, and senior-level optimization/strategy.",
+        "any": "Focus on a balanced mix of technical and situational concepts."
+    }
+    
+    # Provide context of what has already been asked
+    used_context = " | ".join(used_questions) if used_questions else "None"
+    
+    prompt = f"""Act as a Senior {role} Interviewer.
+Difficulty Level: {difficulty}
+Guideline: {diff_guidelines.get(difficulty, diff_guidelines['any'])}
 
-Must sound natural: "Can you walk me through...", "How would you approach...", "Tell me about..."
+Task: Generate ONE unique and realistic interview question. 
+CRITICAL: The question must be COMPLETELY DIFFERENT in topic and theme from these previous questions: [{used_context}].
 
-Return ONLY the question text. No markdown, quotes, bullets, asterisks, or numbering."""
+Variety Instruction: Randomly choose between technical, situational, or behavioral categories. Ensure it sounds like a natural conversation. 
+Return ONLY the question text. No quotes, no markdown, no numbering."""
 
     try:
         response = client.chat.completions.create(
@@ -154,12 +167,13 @@ No markdown symbols. Plain text only."""
         return jsonify({"status": "error", "message": "Analysis failed"})
 
 
-def _run_full_analysis(job_id, question, transcript, mode='audio'):
+def _run_full_analysis(job_id, question, transcript, mode='audio', non_verbal=''):
     try:
         if mode == 'video':
-                prompt = f"""VIDEO INTERVIEW ANSWER EVALUATION
+            prompt = f"""VIDEO INTERVIEW ANSWER EVALUATION
 Question: {question}
 Candidate's Spoken Content: {transcript}
+Non-verbal Signals (Facial Tracking): {non_verbal}
 
 Evaluate using FAIR and BALANCED criteria:
 
@@ -170,12 +184,25 @@ SCORING RUBRIC:
 7-8: Good response, relevant, well-structured, solid understanding demonstrated
 9-10: Excellent response, demonstrates expertise, clear communication, comprehensive answer
 
-Evaluate BOTH content and delivery:
-- Relevance and accuracy (0-10)
-- Depth of understanding (0-10)
-- Communication clarity (0-10)
-- Grammar and language proficiency (0-10)
-- Confidence and professionalism (0-10)
+DETAILED BEHAVIORAL ANALYSIS:
+Using the provided Non-verbal signals, rate the following parameters (0-100%) and provide exactly two lines of analysis for each. 
+CRITICAL JUDGMENT RULE: Mark as "Good Enough" if Positive traits (Confidence, Interest, Engagement, EQ, Energy) are > 45% OR if Negative traits (Nervousness, Stress) are < 25%. 
+Note: A high 'Neutral' percentage (>60%) indicates high professional composure and focus; it is a STRENGTH, not a lack of interest.
+
+1. Confidence: Percentage and 2-line assessment.
+2. Nervousness: Percentage and 2-line assessment.
+3. Interest: Percentage and 2-line assessment.
+4. Engagement: Percentage and 2-line assessment.
+5. Emotional Intelligence (EQ): Percentage and 2-line assessment.
+6. Energy Level: Percentage and 2-line assessment.
+7. Stress Level: Percentage and 2-line assessment.
+
+SCORING:
+- Content Relevance & Accuracy (0-10)
+- Communication Clarity (0-10)
+- Emotional Intelligence & Engagement (0-10)
+- Confidence Level (0-10)
+- Professionalism (0-10)
 
 Format exactly as:
 
@@ -184,8 +211,8 @@ Content Quality:
 - Focus on what was said, not how
 
 Delivery Quality:
-- 1-2 points on communication effectiveness
-- Note confidence, clarity, pacing
+- Provide the Behavioral Ratings (0-100%) for all 7 parameters.
+- For each parameter, include the required two-line qualitative assessment.
 
 Areas for Development:
 - 2-3 specific improvements for content and delivery
@@ -296,6 +323,7 @@ def evaluate_audio_quick():
 def evaluate_video_quick():
     video_file = request.files.get('video') or request.files.get('audio')
     question = request.form.get('question', '')
+    non_verbal = request.form.get('non_verbal', 'No visual data provided')
     if not video_file:
         return jsonify({"status": "error", "message": "No video"}), 400
 
@@ -320,7 +348,7 @@ def evaluate_video_quick():
 
     job_id = str(uuid.uuid4())
     analysis_results[job_id] = {"status": "pending"}
-    thread = threading.Thread(target=_run_full_analysis, args=(job_id, question, transcript, 'video'))
+    thread = threading.Thread(target=_run_full_analysis, args=(job_id, question, transcript, 'video', non_verbal))
     thread.start()
 
     return jsonify({"status": "queued", "job_id": job_id, "quick_feedback": quick_feedback, "transcript": transcript})
@@ -330,6 +358,7 @@ def evaluate_video():
     # Same as audio but mention video delivery
     video_file = request.files.get('video') or request.files.get('audio')
     question = request.form.get('question', '')
+    non_verbal = request.form.get('non_verbal', 'No visual data provided')
     
     if not video_file:
         return jsonify({"status": "error", "message": "No video"}), 400
@@ -352,6 +381,7 @@ def evaluate_video():
     prompt = f"""VIDEO INTERVIEW ANSWER EVALUATION
 Question: {question}
 Spoken Content: {transcript}
+Non-verbal Data: {non_verbal}
 
 Evaluate using FAIR and BALANCED criteria:
 
@@ -362,12 +392,18 @@ SCORING RUBRIC:
 7-8: Good response, relevant, well-structured, solid understanding demonstrated
 9-10: Excellent response, demonstrates expertise, clear communication, comprehensive answer
 
-Evaluate BOTH content and delivery:
-- Relevance and accuracy (0-10)
-- Depth of understanding (0-10)
-- Communication clarity (0-10)
-- Grammar and language proficiency (0-10)
-- Confidence and professionalism (0-10)
+DETAILED BEHAVIORAL ANALYSIS:
+Rate the following parameters (0-100%) and provide exactly two lines of analysis for each.
+JUDGMENT THRESHOLD: Mark "Good Enough" if Positive traits are > 45% or Negative traits are < 25%. 
+A dominant 'Neutral' state is a sign of stability and professional presence.
+1. Confidence
+2. Nervousness
+3. Interest
+4. Engagement
+5. Emotional Intelligence (EQ)
+6. Energy Level
+7. Stress Level
+Justify your findings using the Non-verbal Data percentages.
 
 Format exactly as:
 
@@ -376,8 +412,8 @@ Content Quality:
 - Focus on what was said, not how
 
 Delivery Quality:
-- 1-2 points on communication effectiveness
-- Note confidence, clarity, pacing
+- List the 7 Behavioral Ratings (0-100%).
+- For each, provide the two-line assessment on whether the quality is sufficient or needs work.
 
 Areas for Development:
 - 2-3 specific improvements for content and delivery
@@ -464,79 +500,71 @@ def overall_feedback():
     data = request.json
     role = data.get("role", "Professional")
     feedbacks = data.get("feedbacks", [])
+    mode = data.get("mode", "audio")
     
     # Build detailed summary including transcripts and individual feedback
     feedback_summary = ""
     scores = []
-    import re
     
     for i, f in enumerate(feedbacks):
-        question = f.get('question', '')[:50]
-        transcript = f.get('transcript', '')[:150]
-        individual_feedback = f.get('feedback', '')[:200]
-        feedback_summary += f"\nQ{i+1}: {question}\nAnswer said: {transcript}\nAnalysis: {individual_feedback}\n"
+        question = f.get('question', '')
+        transcript = f.get('transcript', '')
+        individual_feedback = f.get('feedback', '')
+        feedback_summary += f"\n--- Question {i+1} ---\nQ: {question}\nAnswer: {transcript}\nAnalysis: {individual_feedback}\n"
         
         # Extract numeric score from feedback
-        score_match = re.search(r'(\d+)/10', individual_feedback)
-        if score_match:
-            scores.append(int(score_match.group(1)))
+        score_matches = re.findall(r'(\d+)/10', individual_feedback)
+        if score_matches:
+            # Take the last match as it's usually the 'Final Score'
+            scores.append(int(score_matches[-1]))
     
     avg_score = sum(scores) / len(scores) if scores else 5
-    
-    prompt = f"""COMPREHENSIVE INTERVIEW SUMMARY - BALANCED ASSESSMENT
+    rounded_score = int(round(avg_score))
 
-Role: {role}
-Individual Scores: {scores}
-Average Score: {avg_score:.1f}/10
+    if mode == "text":
+        report_structure = """1. OVERALL COMPETENCY ASSESSMENT: 2-3 sentences on technical/content performance.
+2. CONSISTENT STRENGTHS: Bullet points of key performance wins.
+3. CRITICAL AREAS FOR DEVELOPMENT: Bullet points of specific growth areas.
+4. INTERVIEW QUALITY SUMMARY: 2-3 sentences of concluding thoughts.
+5. RECOMMENDATIONS: 2-3 actionable next steps.
+6. Final Overall Score: {rounded_score}/10"""
+        behavioral_instruction = "This is a TEXT ONLY interview. You are STRICTLY FORBIDDEN from including a 'BEHAVIORAL & EQ PROFILE' section or mentioning any non-verbal signals (confidence, stress, energy, etc.). Use only the 6 sections listed in the REPORT STRUCTURE."
+    else:
+        report_structure = f"""1. OVERALL COMPETENCY ASSESSMENT: 2-3 sentences on technical/content performance.
+2. BEHAVIORAL & EQ PROFILE: Aggregate 0-100% ratings for Confidence, Nervousness, Interest, Engagement, EQ, Energy, and Stress based on non-verbal data. Provide exactly 2 lines for each stating 'Good Enough' or 'Needs Improvement'.
+3. CONSISTENT STRENGTHS: Bullet points of key performance wins.
+4. CRITICAL AREAS FOR DEVELOPMENT: Bullet points of specific growth areas.
+5. INTERVIEW QUALITY SUMMARY: 2-3 sentences of concluding thoughts.
+6. RECOMMENDATIONS: 2-3 actionable next steps.
+7. Final Overall Score: {rounded_score}/10"""
+        behavioral_instruction = "Summarize the candidate's confidence and engagement levels based on non-verbal data provided."
 
-DETAILED RESPONSES:
+    prompt = f"""You are a professional hiring manager. Create a final interview summary report.
+
+ROLE: {role}
+INTERVIEW MODE: {mode}
+INDIVIDUAL PERFORMANCE DATA:
 {feedback_summary}
 
-GUIDELINES FOR THIS ASSESSMENT:
-1. Provide a fair and balanced evaluation based on actual performance
-2. Recognize genuine strengths when they exist
-3. Offer constructive feedback for improvement
-4. Overall score should reflect the average of individual scores
-5. If responses show understanding, acknowledge it appropriately
+MATHEMATICAL SCORE REQUIREMENT:
+Individual scores average to {avg_score:.1f}/10.
+You MUST output the 'Final Overall Score' as EXACTLY {rounded_score}/10.
 
-Generate a comprehensive final report:
+REPORT STRUCTURE:
+{report_structure}
 
-OVERALL COMPETENCY ASSESSMENT:
-- 2-3 sentences reflecting the candidate's actual performance level
-- Acknowledge both strengths and areas needing work
-
-Consistent Strengths:
-- List key strengths demonstrated across responses
-- If responses were poor, focus on any positive elements
-
-Critical Areas for Development:
-- 3-4 areas for improvement based on actual response patterns
-- Be specific and actionable
-
-INTERVIEW QUALITY SUMMARY:
-- 2-3 sentences summarizing overall interview performance
-- Reflect the quality shown in responses
-
-Recommendations for Improvement:
-- 2-3 concrete next steps for the candidate
-
-Final Overall Score: X/10
-RULE: Must closely match average individual scores.
-If average is 1-2, overall should be 1-3.
-If average is 3-4, overall should be 3-5.
-If average is 5-6, overall should be 5-7.
-If average is 7-8, overall should be 7-9.
-If average is 9-10, overall should be 9-10.
-Justify score based on performance shown.
-
-No markdown. Direct, honest assessment."""
+STRICT RULES:
+- {behavioral_instruction}
+- DO NOT create any sections or headers that are not explicitly listed in the REPORT STRUCTURE above.
+- The Final Overall Score MUST BE {rounded_score}/10.
+- No markdown symbols. Plain text only."""
 
     try:
         response = client.chat.completions.create(
             model="gpt-4o",
             messages=[{"role": "user", "content": prompt}],
-            temperature=0.8,
-            max_tokens=500
+            temperature=0.7,
+            max_tokens=600
         )
         return jsonify({"feedback": response.choices[0].message.content.strip()})
     except:

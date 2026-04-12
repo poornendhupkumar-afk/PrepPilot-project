@@ -8,6 +8,7 @@
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://unpkg.com/lucide@latest"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -316,6 +317,23 @@ function initTheme() {
     const savedTheme = localStorage.getItem('theme') || 'light';
     document.documentElement.setAttribute('data-theme', savedTheme);
     updateThemeButton();
+    loadFaceApiModels();
+}
+
+let modelsLoaded = false;
+async function loadFaceApiModels() {
+    try {
+        const MODEL_URL = '/static/models';
+        await Promise.all([
+            faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
+            faceapi.nets.faceLandmark68TinyNet.loadFromUri(MODEL_URL),
+            faceapi.nets.faceExpressionNet.loadFromUri(MODEL_URL)
+        ]);
+        modelsLoaded = true;
+        console.log("Face API Models Loaded");
+    } catch (e) {
+        console.error("Error loading Face-API models:", e);
+    }
 }
 
 function updateThemeButton() {
@@ -349,6 +367,9 @@ let isRecording = false;
 let currentQuestionText = "";
 let interviewActive = false;
 let feedbacks = [];
+let expressionData = [];
+let faceDetectionInterval = null;
+let overallFeedbackText = ""; // Store for PDF export
 let silenceThreshold = -20;
 let minSilenceDuration = 5000;
 let rawResponses = [];  // Store {question, mode, data (blob/text)} without analyzing
@@ -600,6 +621,24 @@ async function startListening() {
         mediaRecorder.start(100);
         isRecording = true;
         
+        // Start Facial Analysis if in Video Mode
+        if (currentMode === "video" && modelsLoaded) {
+            expressionData = [];
+            faceDetectionInterval = setInterval(async () => {
+                if (!isRecording) return;
+                const videoEl = document.getElementById("videoPreview");
+                const detection = await faceapi.detectSingleFace(videoEl, new faceapi.TinyFaceDetectorOptions())
+                    .withFaceExpressions();
+                
+                if (detection) {
+                    expressionData.push({
+                        expressions: detection.expressions,
+                        timestamp: Date.now()
+                    });
+                }
+            }, 600); // Sample every 600ms
+        }
+
         document.getElementById("instructionText").innerHTML = "Recording until 5 seconds of silence. Speak naturally.";
         
         silenceMonitor = setInterval(() => {
@@ -640,6 +679,10 @@ function processRecording(chunks) {
         clearInterval(silenceMonitor);
         silenceMonitor = null;
     }
+    if (faceDetectionInterval) {
+        clearInterval(faceDetectionInterval);
+        faceDetectionInterval = null;
+    }
     
     document.getElementById("listeningIndicator").classList.add("hidden");
     document.getElementById("micIcon").classList.remove("recording");
@@ -650,17 +693,33 @@ function processRecording(chunks) {
         return;
     }
     
+    // Summarize expressions for the AI
+    let nonVerbalSummary = "No visual data";
+    if (expressionData.length > 0) {
+        const totals = expressionData.reduce((acc, curr) => {
+            Object.keys(curr.expressions).forEach(exp => {
+                acc[exp] = (acc[exp] || 0) + curr.expressions[exp];
+            });
+            return acc;
+        }, {});
+        const count = expressionData.length;
+        nonVerbalSummary = Object.keys(totals)
+            .map(exp => `${exp}: ${Math.round((totals[exp]/count)*100)}%`)
+            .join(", ");
+    }
+
     const blobType = currentMode === "video" ? 'video/webm' : 'audio/webm';
     const blob = new Blob(chunks, { type: blobType });
-    submitForAnalysis(blob);
+    submitForAnalysis(blob, nonVerbalSummary);
 }
 
-async function submitForAnalysis(blob) {
+async function submitForAnalysis(blob, nonVerbalData = "") {
     // Store response for later batch analysis - no analysis yet
     rawResponses.push({
         question: currentQuestionText,
         mode: currentMode,
-        data: blob
+        data: blob,
+        nonVerbal: nonVerbalData
     });
     
     document.getElementById("result").innerText = "✅ Response recorded!";
@@ -699,6 +758,7 @@ async function analyzeAllResponses() {
                 const fileKey = response.mode === "video" ? 'video' : 'audio';
                 formData.append(fileKey, response.data, `q.${response.mode}`);
                 formData.append('question', response.question);
+                formData.append('non_verbal', response.nonVerbal || '');
                 
                 const endpoint = response.mode === "video" ? "/evaluate_video" : "/evaluate_audio";
                 const res = await fetch(endpoint, {method: "POST", body: formData});
@@ -750,6 +810,7 @@ async function generateOverallFeedback() {
             .replace(/###\s*/g, '')
             .replace(/#{1,6}\s*/g, '')
             .trim();
+                overallFeedbackText = cleanOverall; // Save for PDF
         
         const overallHtml = `<div class="bg-gradient-to-r from-indigo-50 to-purple-50 p-8 rounded-3xl border-l-4 border-indigo-500 shadow-2xl">
             <h4 class="font-bold text-xl mb-6 text-indigo-800 flex items-center gap-3">
@@ -779,48 +840,111 @@ async function generateOverallFeedback() {
 
 async function exportFeedback() {
     const { jsPDF } = window.jspdf;
-    const pdf = new jsPDF();
-    let y = 25;
+    const pdf = new jsPDF('p', 'mm', 'a4');
+    const pageWidth = pdf.internal.pageSize.getWidth();
     const pageHeight = pdf.internal.pageSize.getHeight();
     const pageMargin = 20;
-    const maxWidth = 170;
-    const lineHeight = 6;
+    const maxWidth = pageWidth - (pageMargin * 2);
+    let y = 0;
+
+    // --- Professional Header Banner ---
+    pdf.setFillColor(15, 23, 42); // Slate-900
+    pdf.rect(0, 0, pageWidth, 40, 'F');
     
-    // Header
-    pdf.setFillColor(37, 99, 235);
-    pdf.rect(0, 0, 210, 25, 'F');
     pdf.setTextColor(255, 255, 255);
-    pdf.setFontSize(22);
+    pdf.setFontSize(24);
     pdf.setFont(undefined, 'bold');
-    pdf.text("AI INTERVIEW FEEDBACK REPORT", pageMargin, 18);
+    pdf.text("PREPPILOT", pageMargin, 20);
     
-    y = 35;
+    pdf.setFontSize(10);
+    pdf.setFont("helvetica", "normal");
+    pdf.text("CANDIDATE ASSESSMENT REPORT", pageMargin, 28);
+    pdf.text(new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }), pageWidth - pageMargin, 28, { align: 'right' });
+
+    // --- Metadata Section ---
+    y = 50;
     pdf.setTextColor(0, 0, 0);
-    pdf.setFontSize(12);
+    pdf.setFontSize(11);
     const role = document.getElementById("otherProfession").value || document.getElementById("role").value;
-    pdf.text(`Position: ${role}`, pageMargin, y);
-    pdf.text(`Total Questions: ${totalQuestions} | Date: ${new Date().toLocaleDateString()}`, pageMargin, y + 8);
-    y += 25;
     
+    pdf.setFont("helvetica", "bold");
+    pdf.text("Target Position:", pageMargin, y);
+    pdf.setFont("helvetica", "normal");
+    pdf.text(role, pageMargin + 35, y);
+    
+    pdf.setFont("helvetica", "bold");
+    pdf.text("Assessment Type:", pageMargin, y + 7);
+    pdf.setFont("helvetica", "normal");
+    pdf.text(`${currentMode.toUpperCase()} Interview`, pageMargin + 35, y + 7);
+    
+    y += 20;
+
+    // --- Executive Summary Section ---
+    if (overallFeedbackText) {
+        pdf.setDrawColor(226, 232, 240); // Slate-200
+        pdf.line(pageMargin, y - 5, pageWidth - pageMargin, y - 5);
+        
+        pdf.setFontSize(13);
+        pdf.setFont("helvetica", "bold");
+        pdf.setTextColor(30, 58, 138); // Indigo-900
+        pdf.text("EXECUTIVE PERFORMANCE SUMMARY", pageMargin, y);
+        y += 8;
+        
+        pdf.setFontSize(10);
+        pdf.setFont("helvetica", "normal");
+        pdf.setTextColor(51, 65, 85); // Slate-700
+        
+        const summaryLines = pdf.splitTextToSize(overallFeedbackText, maxWidth);
+        summaryLines.forEach(line => {
+            if (y > pageHeight - 20) { pdf.addPage(); y = pageMargin + 10; }
+            pdf.text(line, pageMargin, y);
+            y += 5.5;
+        });
+        y += 10;
+    }
+    
+    // --- Individual Question Breakdown ---
     feedbacks.forEach((f, i) => {
-        // Check if we need a new page for question
-        if(y > pageHeight - 50) {
+        // Page break check
+        if (y > pageHeight - 40) {
             pdf.addPage();
-            y = pageMargin + 10;
+            y = pageMargin;
         }
+
+        // Question Header Card
+        pdf.setFillColor(248, 250, 252); // Slate-50
+        pdf.rect(pageMargin - 2, y - 5, maxWidth + 4, 10, 'F');
         
-        pdf.setFontSize(14);
-        pdf.setFont(undefined, 'bold');
-        pdf.setTextColor(0, 0, 0);
-        
-        // Wrap question text to fit within maxWidth
-        const questionLines = pdf.splitTextToSize(`${i + 1}. ${f.question}`, maxWidth);
-        pdf.text(questionLines, pageMargin, y);
-        y += questionLines.length * lineHeight + 6;
-        
-        // Feedback
         pdf.setFontSize(11);
-        pdf.setFont(undefined, 'normal');
+        pdf.setFont("helvetica", "bold");
+        pdf.setTextColor(15, 23, 42);
+        const qHeader = `QUESTION ${i + 1}`;
+        pdf.text(qHeader, pageMargin, y + 2);
+        y += 12;
+
+        // The Question Text
+        pdf.setFontSize(12);
+        pdf.setFont("helvetica", "bold");
+        const questionLines = pdf.splitTextToSize(f.question, maxWidth);
+        questionLines.forEach(line => {
+            if (y > pageHeight - 20) { pdf.addPage(); y = pageMargin + 10; }
+            pdf.text(line, pageMargin, y);
+            y += 6;
+        });
+        y += 4;
+        
+        // Analysis Label
+        pdf.setFontSize(10);
+        pdf.setFont("helvetica", "bold");
+        pdf.setTextColor(79, 70, 229); // Indigo-600
+        pdf.text("AI EVALUATION:", pageMargin, y);
+        y += 6;
+
+        // Feedback Content
+        pdf.setFontSize(10);
+        pdf.setFont("helvetica", "normal");
+        pdf.setTextColor(30, 41, 59);
+        
         const cleanFeedback = f.feedback
             .replace(/\*\*(.*?)\*\*/g, '$1')
             .replace(/\*(.*?)\*/g, '• $1')
@@ -828,40 +952,53 @@ async function exportFeedback() {
             .trim();
         
         const lines = pdf.splitTextToSize(cleanFeedback, maxWidth);
+        lines.forEach(line => {
+            if (y > pageHeight - 20) { pdf.addPage(); y = pageMargin + 10; }
+            pdf.text(line, pageMargin, y);
+            y += 5;
+        });
+        y += 8;
         
-        // Check if feedback content fits on current page
-        if(y + (lines.length * lineHeight) > pageHeight - 30) {
-            pdf.addPage();
-            y = pageMargin + 10;
-        }
-        
-        pdf.text(lines, pageMargin + 5, y);
-        y += lines.length * lineHeight + 8;
-        
-        // Transcript
-        if(f.transcript) {
-            if(y > pageHeight - 20) {
-                pdf.addPage();
-                y = pageMargin + 10;
-            }
-            pdf.setFontSize(9);
-            pdf.setTextColor(100, 100, 100);
-            const transcriptLabel = `Transcript: "${f.transcript.substring(0, 80)}${f.transcript.length > 80 ? '...' : ''}"`;
-            const transcriptLines = pdf.splitTextToSize(transcriptLabel, maxWidth);
-            pdf.text(transcriptLines, pageMargin + 5, y);
-            y += transcriptLines.length * lineHeight + 6;
-        }
-        
-        // Divider
-        pdf.setTextColor(0, 0, 0);
-        if(y + 12 > pageHeight - 20) {
-            pdf.addPage();
-            y = pageMargin + 10;
-        } else {
-            pdf.line(pageMargin, y + 2, 210 - pageMargin, y + 2);
+        // Transcript Section (Grey box style)
+        if (f.transcript) {
+            pdf.setFontSize(10);
+            pdf.setFont("helvetica", "bold");
+            pdf.setTextColor(100, 116, 139);
+            pdf.text("CANDIDATE TRANSCRIPT:", pageMargin, y);
+            y += 6;
+
+            const transcriptLines = pdf.splitTextToSize(`"${f.transcript.trim()}"`, maxWidth - 10);
+            transcriptLines.forEach(line => {
+                if (y > pageHeight - 20) { pdf.addPage(); y = pageMargin + 10; }
+                
+                // Draw a small background strip for the transcript aesthetic
+                pdf.setFillColor(241, 245, 249);
+                pdf.rect(pageMargin, y - 3.5, maxWidth, 5, 'F');
+                
+                pdf.setFontSize(9);
+                pdf.setFont("helvetica", "italic");
+                pdf.setTextColor(71, 85, 105);
+                pdf.text(line, pageMargin + 5, y);
+                y += 5;
+            });
             y += 10;
         }
+
+        // Page break safety
+        if (y > pageHeight - 25) {
+            pdf.addPage();
+            y = pageMargin;
+        }
     });
+    
+    // --- Footer for all pages ---
+    const pageCount = pdf.internal.getNumberOfPages();
+    for(let i = 1; i <= pageCount; i++) {
+        pdf.setPage(i);
+        pdf.setFontSize(8);
+        pdf.setTextColor(148, 163, 184);
+        pdf.text(`PrepPilot AI Assessment System | Page ${i} of ${pageCount}`, pageWidth / 2, pageHeight - 10, { align: 'center' });
+    }
     
     pdf.save(`Professional-Interview-Report-${role.replace(/\s+/g, '-')}-${new Date().toISOString().slice(0,10)}.pdf`);
 }
