@@ -20,7 +20,7 @@ app.secret_key = os.urandom(24)
 app.config['UPLOAD_FOLDER'] = 'uploads'
 app.config['MAX_CONTENT_LENGTH'] = 500 * 1024 * 1024  # 500MB max
 
-# Create upload folder if it doesn't exist
+# Create required directories
 os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
 
 # Fixed path to the interviewer video (you'll provide this file)
@@ -703,4 +703,8 @@ def serve_video(filename):
         return str(e), 500
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=10000)
+    # Use the PORT environment variable if available (for deployment), otherwise default to 5000
+    port = int(os.environ.get("PORT", 5000))
+    # host="0.0.0.0" is required for deployment. 
+    # Locally, simply access via 'http://localhost:5000' to maintain the Secure Context.
+    app.run(host="0.0.0.0", port=port, debug=True)

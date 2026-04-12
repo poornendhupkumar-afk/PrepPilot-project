@@ -537,6 +537,13 @@ async function startListening() {
     // Skip listening for text mode
     if(currentMode === "text") return;
     
+    // Check if the Media API is available (only in Secure Contexts like localhost/HTTPS)
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        document.getElementById("result").innerHTML = 
+            "<span class='text-red-600 font-bold'>Security Block:</span><br>Camera/Mic access is restricted to <b>Secure Contexts (HTTPS)</b>.<br>Please ensure you are using a secure connection or <b>http://localhost:5000</b> for local testing.";
+        return;
+    }
+    
     document.getElementById("result").innerText = "🎤 Listening to your answer... Speak now!";
     document.getElementById("listeningIndicator").classList.remove("hidden");
     
