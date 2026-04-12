@@ -124,11 +124,20 @@ SCORING RUBRIC:
 7-8: Good response, relevant, well-structured, solid understanding demonstrated
 9-10: Excellent response, demonstrates expertise, clear thinking, comprehensive answer
 
-Evaluate:
+BEHAVIORAL & EQ ANALYSIS:
+Rate the following parameters (0-100%) and provide exactly two lines of analysis for each, concluding if the trait is "Good Enough" or "Needs Improvement" based on vocal confidence and linguistic markers:
+1. Confidence
+2. Nervousness
+3. Interest
+4. Engagement
+5. Emotional Intelligence (EQ)
+6. Energy Level
+7. Stress Level
+
+SCORING:
 - Relevance to the question (0-10)
 - Technical accuracy and depth (0-10)
 - Clarity and structure (0-10)
-- Grammar and language proficiency (0-10)
 - Professionalism (0-10)
 
 Format exactly as:
@@ -239,11 +248,14 @@ SCORING RUBRIC:
 7-8: Good response, relevant, well-structured, solid understanding demonstrated
 9-10: Excellent response, demonstrates expertise, clear thinking, comprehensive answer
 
-Analyze:
+BEHAVIORAL & EQ ANALYSIS:
+Rate the following parameters (0-100%) and provide exactly two lines of analysis for each (Good Enough / Needs Improvement) based on vocal confidence and clarity:
+1. Confidence, 2. Nervousness, 3. Interest, 4. Engagement, 5. EQ, 6. Energy Level, 7. Stress Level.
+
+SCORING:
 - Relevance to question (0-10)
 - Technical accuracy (0-10)
 - Clarity and structure (0-10)
-- Grammar and language proficiency (0-10)
 - Professionalism (0-10)
 
 Format exactly as:
@@ -393,7 +405,7 @@ SCORING RUBRIC:
 9-10: Excellent response, demonstrates expertise, clear communication, comprehensive answer
 
 DETAILED BEHAVIORAL ANALYSIS:
-Rate the following parameters (0-100%) and provide exactly two lines of analysis for each.
+Rate the following parameters (0-100%) and provide exactly two lines of analysis for each, concluding if the trait is "Good Enough" or "Needs Improvement".
 JUDGMENT THRESHOLD: Mark "Good Enough" if Positive traits are > 45% or Negative traits are < 25%. 
 A dominant 'Neutral' state is a sign of stability and professional presence.
 1. Confidence
@@ -413,7 +425,7 @@ Content Quality:
 
 Delivery Quality:
 - List the 7 Behavioral Ratings (0-100%).
-- For each, provide the two-line assessment on whether the quality is sufficient or needs work.
+- For each, provide the two-line assessment (Good Enough / Needs Improvement).
 
 Areas for Development:
 - 2-3 specific improvements for content and delivery
