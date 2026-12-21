@@ -3,3 +3,6 @@ gunicorn==25.3.0
 python-dotenv==1.2.1
 openai==2.31.0
 requests==2.33.1
+SQLAlchemy==2.0.43
+pypdf>=5.0.0
+psycopg2-binary>=2.9.9

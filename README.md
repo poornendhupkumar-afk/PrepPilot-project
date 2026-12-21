@@ -1,185 +1,94 @@
-# PrepPilot - AI Interview Practice Assistant
+# PrepPilot AI — Your Personal AI Interview Coach
 
-An AI-powered interview preparation tool that helps you practice and improve your interview skills with personalized feedback.
+> **Your next opportunity starts with preparation.**
 
-## 🎯 Features
+PrepPilot AI is a production-ready AI interview preparation and placement readiness platform built for B.Tech students across engineering branches, graduates, and freshers preparing for internships, campus placements, and off-campus recruitment.
 
-- **AI-Generated Questions**: Get realistic interview questions for different roles
-- **Audio & Video Recording**: Record your practice answers
-- **Real-time Transcription**: Automatic speech-to-text using OpenAI Whisper
-- **Intelligent Feedback**: AI-powered evaluation of your responses
-- **Multi-format Support**: Practice with audio, video, or text answers
-- **Dark Mode**: Comfortable UI with light and dark themes
-- **Progress Tracking**: View your interview scores and improvements
+---
 
-## 🚀 Quick Start
+## Platform Modules
 
-### Prerequisites
+### Practice Workspace
+- **Mock Interview Studio (`/app/interviews`)**: Distraction-free Text, Audio (OpenAI Whisper speech-to-text), and Video interview rounds across Technical, HR, Behavioral, General, and **Interview Stress Test** categories. Tracks measurable speech pace (WPM), filler words, phrase repetition, long pauses, and optional client-side camera framing cues (`face-api.js`) with an interactive timestamped recording replay timeline—explicitly avoiding speculative facial emotion or confidence claims. Exports downloadable PDF assessment reports.
+- **Coding Interview Lab (`/app/coding`)**: In-browser CodeMirror 6 editor supporting **Python 3, C++, Java, C, and JavaScript** across 14 placement DSA categories (Arrays, Strings, Linked Lists, Stacks & Queues, Trees, Graphs, Searching, Sorting, Recursion, Backtracking, Dynamic Programming, Greedy, Hashing, Basic Math). Connects to an isolated execution engine (**Judge0 / Piston / Docker**) separating Sample vs Hidden tests, paired with an **AI Coding Coach** (Progressive Hints, Debug Logic, Edge Cases, Complexity Check, and **Explain Approach** interview simulation).
+- **AI Project Defence Simulator (`/app/project-defence`)**: Submit real academic/personal projects (details, architecture notes, individual contribution, `.md`/`.txt`/`.pdf` docs, and optional public GitHub URL). Transparently reports only verified inspected sources, runs escalating architectural defence panels, and generates persistent Project Defence Readiness Reports.
+- **Resume Analyzer & JD Matcher (`/app/resume`)**: Upload PDF/TXT/MD resumes (or paste text) to factually extract skills, projects, education, and experience without fabricating credentials, compare against any Job Description, identify skill gaps, and generate resume-grounded technical and HR interview questions.
 
-1. **Python 3.8+** installed
-2. **FFmpeg** installed (for video processing)
-3. **OpenAI API Key** (get at https://platform.openai.com/api-keys)
+### Learning Workspace
+- **Technical Preparation (`/app/technical`)**: Extensible engineering-branch question bank covering **CSE / IT** (all 11 placement subjects: DSA, OOP, DBMS, SQL, OS, Computer Networks, Software Engineering, Computer Architecture, Cybersecurity, Web Dev, Programming Fundamentals) plus **ECE, EEE, Mechanical, and Civil Engineering** with Concept Briefs, difficulty-filtered Interview Q&As, common mistakes, deterministic Topic Quizzes, and inaccuracy reporting.
+- **HR & Behavioral Preparation (`/app/hr`)**: 8 campus HR categories with interviewer intent, blueprints, pitfalls, and a private **STAR Story Builder** with automated critique.
+- **Adaptive Placement Roadmap (`/app/roadmap`)**: Personalized 2-week study planner that inspects real quiz scores, interview categories, and JD skill gaps to prioritize weak areas automatically, with weekly goals, task completion tracking, and missed-task alerts.
+- **Campus & Placement Drives (`/app/campus`)**: Company-specific placement prep packs (TCS Digital/Prime, Zoho, Infosys SP/DSE, Core ECE/VLSI, Product Startups), open and college-scoped mock placement drives, explicit opt-in leaderboards, and a **Coordinator Dashboard** showing strictly anonymous aggregate cohort metrics (never exposing individual student transcripts, recordings, or resumes).
 
-### Installation
+### Progress, Dashboard & Account
+- **Personalized Student Dashboard (`/app`)**: Answers *Where you are*, *What to practise next*, and *Recent activity* cleanly with progressive disclosure for detailed charts—zero fabricated statistics.
+- **8-Dimension Placement Readiness Analytics (`/app/reports`)**: Tracks DSA Proficiency, Programming Ability, CS Fundamentals, Problem-Solving, Communication, HR Readiness, Project Explanation, and Interview Consistency; separates objectively measured results from AI qualitative feedback; shows Previous vs Current performance deltas; exports Readiness PDF reports.
+- **Authentication & Privacy (`/login`, `/register`, `/forgot-password`, `/onboarding`, `/app/settings`)**: Scrypt password hashing, signed bearer + HttpOnly cookie sessions, password reset workflow, per-user data isolation, media consent controls, and password-confirmed permanent account deletion.
 
-#### 1. Install FFmpeg
+---
 
-**Windows (Chocolatey):**
+## Architecture & Tech Stack
+
+- **Backend (`backend/` + `app.py`)**: Python 3.11+, Flask 3.1, SQLAlchemy 2.0 (SQLite locally; PostgreSQL / Supabase in production), OpenAI GPT + Whisper SDK, Gunicorn.
+- **Frontend (`frontend/`)**: React 19, TypeScript, Vite 6, Tailwind CSS v4, React Router 7, CodeMirror 6, Lucide Icons, jsPDF.
+- **Deployment**: Split **Vercel (Frontend)** + **Render/Railway (Flask API)** + **Managed PostgreSQL**. Flask also serves `frontend/dist/` directly for unified local and single-service runs. See [DEPLOYMENT.md](DEPLOYMENT.md) for complete setup and rollback instructions.
+
+---
+
+## Branding & Naming Direction
+
+**PrepPilot AI** is retained as the active brand name and repository identity (`"Your next opportunity starts with preparation."`). If you later decide to rebrand commercially, strong candidate directions tailored for campus placements include **SkillRoute**, **Prepwise**, **Vervue**, or **Placely**—all compatible with the current editorial teal/ivory design system.
+
+---
+
+## Local Installation & Development
+
+### 1. Backend Setup
 ```bash
-choco install ffmpeg -y
-```
-
-**Windows (Manual):**
-- Download from: https://ffmpeg.org/download.html
-- Extract to `C:\ffmpeg\`
-- Add `C:\ffmpeg\bin` to system PATH
-
-**Verify installation:**
-```bash
-ffmpeg -version
-```
-
-#### 2. Clone & Setup Project
-
-```bash
-cd "d:\btech studies personal\PrepPilot"
 pip install -r requirements.txt
+cp .env.example .env
 ```
+Fill in `SECRET_KEY` and `OPENAI_API_KEY` inside `.env` (and optional `JUDGE0_API_URL` / `PISTON_API_URL` for isolated Coding Lab execution).
 
-#### 3. Download ML Models
-
+Initialize or verify database tables:
 ```bash
-python download_face_api_models.py
+python scripts/init_db.py
 ```
 
-This downloads face-api models (~50MB) for facial detection and expression analysis.
-
-#### 4. Configure API Keys
-
-Create a `.env` file in the project root:
-```
-OPENAI_API_KEY=your_api_key_here
-GROQ_API_KEY=your_api_key_here
-REPLICATE_API_TOKEN=your_token_here
+### 2. Frontend Setup & Production Build
+```bash
+cd frontend
+npm install
+npm run build
+cd ..
 ```
 
-### 5. Run the Application
-
+### 3. Run Locally
+Unified server (API + built frontend on `http://localhost:5000`):
 ```bash
 python app.py
 ```
 
-Open your browser: `http://localhost:5000`
-
-## 💻 Usage
-
-1. **Select Role & Difficulty**: Choose the job title and difficulty level
-2. **Get Question**: Click "Generate Question" for an AI interview question
-3. **Record Answer**: 
-   - Audio: Click microphone icon and speak
-   - Video: Allow camera access and record
-   - Text: Type your answer directly
-4. **Get Feedback**: AI evaluates your answer with:
-   - Strengths analysis
-   - Areas for improvement
-   - Final score (1-10)
-5. **Review Overall**: After multiple questions, get comprehensive feedback
-
-## 📋 Project Structure
-
-```
-PrepPilot/
-├── app.py                          # Main Flask application
-├── download_face_api_models.py     # Model downloader script
-├── requirements.txt                # Python dependencies
-├── .env                            # API keys (create this)
-├── static/
-│   ├── css/
-│   │   └── style.css              # Styling
-│   └── models/                     # ML models (auto-downloaded)
-├── templates/
-│   ├── landing.html               # Home page
-│   ├── index.html                 # Interview page
-│   └── results.html               # Results page
-└── uploads/                        # Generated videos (auto-created)
-```
-
-## 🔧 API Routes
-
-| Route | Method | Purpose |
-|-------|--------|---------|
-| `/` | GET | Landing page |
-| `/interview` | GET | Interview interface |
-| `/generate` | POST | Generate AI question |
-| `/evaluate_audio` | POST | Evaluate audio answer |
-| `/evaluate_video` | POST | Evaluate video answer |
-| `/evaluate_text` | POST | Evaluate text answer |
-| `/overall_feedback` | POST | Get comprehensive feedback |
-| `/generate_presenter_video` | POST | Generate lip-synced video |
-
-## 📦 Dependencies
-
-- **flask**: Web framework
-- **openai**: AI API client (GPT-4, Whisper, TTS)
-- **python-dotenv**: Environment variable management
-- **requests**: HTTP client
-- **gunicorn**: Production WSGI server
-
-## 🐛 Troubleshooting
-
-### FFmpeg Not Found
+Or run live frontend hot-reload alongside Flask:
 ```bash
-# Verify FFmpeg is in PATH
-where ffmpeg
+# Terminal 1
+python app.py
 
-# Add to PATH manually if needed (Windows)
-setx PATH "%PATH%;C:\ffmpeg\bin"
+# Terminal 2
+cd frontend
+npm run dev
 ```
-
-### Models Not Downloading
-```bash
-# If download_face_api_models.py fails, download manually from CDN:
-# https://unpkg.com/face-api.js@0.22.2/weights/
-# Save files to: static/models/
-```
-
-### API Key Errors
-- Verify `.env` file exists in project root
-- Check API keys are valid at:
-  - OpenAI: https://platform.openai.com/api-keys
-  - Groq: https://console.groq.com
-
-### Out of Memory (torch/heavy packages)
-- If you removed `torch` and still get issues, clear pip cache:
-```bash
-pip cache purge
-pip install -r requirements.txt --no-cache-dir
-```
-
-## 🎓 Interview Tips
-
-1. **Listen carefully** to the AI question before answering
-2. **Structure your response**: Problem → Approach → Solution
-3. **Use examples** from your experience
-4. **Practice regularly** to see improvements
-5. **Review feedback** to target weak areas
-
-## 📄 License
-
-See LICENSE file for details.
-
-## 👨‍💻 Developer Notes
-
-- **Video Processing**: Uses FFmpeg for audio-video syncing
-- **Speech Recognition**: OpenAI Whisper for accurate transcription
-- **AI Evaluation**: GPT-4 for deep content analysis
-- **Models**: Face-api.js for expression detection
-- **Frontend**: Tailwind CSS + Vanilla JS (no frameworks)
-
-## 🤝 Contributing
-
-Feel free to submit issues and pull requests!
 
 ---
 
-**Happy interviewing! 🚀**
+## Environment Variables
+
+Backend ([.env.example](.env.example)):
+- `FLASK_ENV`, `FLASK_DEBUG`, `PORT`, `SECRET_KEY`
+- `DATABASE_URL` (optional locally; defaults to `instance/preppilot.db`)
+- `OPENAI_API_KEY`, `OPENAI_MODEL_FAST`, `OPENAI_MODEL_EVAL`, `OPENAI_TIMEOUT_SECONDS`
+- `CORS_ORIGINS` (comma-separated allowed frontend origins)
+- `CODE_EXECUTION_PROVIDER`, `JUDGE0_API_URL`, `JUDGE0_API_KEY`, `JUDGE0_API_HOST`, `PISTON_API_URL`, `CODE_EXEC_TIMEOUT_SECONDS`, `CODE_EXEC_MEMORY_KB`
+
+Frontend ([frontend/.env.example](frontend/.env.example)):
+- `VITE_API_BASE_URL` (leave empty for same-origin Flask; set to your Render/Railway backend URL on Vercel)
