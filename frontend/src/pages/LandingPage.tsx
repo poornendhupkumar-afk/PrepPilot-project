@@ -9,70 +9,66 @@ type PreviewMode = "interview" | "defence" | "coding";
 
 const FAQ_ITEMS = [
   {
-    q: "Who is PrepPilot designed for?",
-    a: "PrepPilot is built for B.Tech and engineering students, graduates, and freshers preparing for internships, campus placements, and off-campus interviews across CSE, IT, ECE, EEE, Mechanical, and Civil streams.",
+    q: "Who is PrepPilot for?",
+    a: "PrepPilot is made for college students, B.Tech students across all branches, and freshers preparing for internships, campus placements, and their first job interviews.",
   },
   {
-    q: "Does PrepPilot detect emotions or confidence from facial expressions?",
-    a: "No. We never claim to infer emotions, honesty, or confidence from your face. When video framing is turned on, PrepPilot measures only observable cues—face visibility, centered framing, looking away, speaking pace, and filler words.",
+    q: "Does PrepPilot judge my facial expressions or emotions?",
+    a: "No. We never guess your emotions or confidence from your face. If you turn on your camera, we only check simple things like whether you are in frame, how fast you speak, and how many filler words you use.",
   },
   {
-    q: "Can I practise without turning on my camera?",
-    a: "Yes. Every mock interview supports Text, Audio, and Video modes. Camera and microphone access is requested only when you begin a recording, and framing cues can be disabled anytime.",
+    q: "Can I practise without a camera or microphone?",
+    a: "Yes. You can answer by typing, by voice, or with video. Your camera and mic are only used when you choose to record.",
   },
   {
-    q: "Are my interview transcripts and reports private?",
-    a: "Yes. Every student gets an isolated account. Your interview history, scores, and exported reports are scoped strictly to your account and are never visible to other students.",
+    q: "Can other students see my answers or scores?",
+    a: "No. Your account is completely private. Only you can view your saved interviews, resumes, and reports.",
   },
   {
-    q: "How are scores calculated?",
-    a: "Each answer is scored from 0 to 10 across relevance, technical depth, structure, and delivery clarity. Scores measure preparation progress over time and are never presented as hiring guarantees.",
+    q: "How are my answers scored?",
+    a: "Each answer gets a simple 0 to 10 score based on how clear, accurate, and complete it is—plus short tips on what to add next time.",
   },
 ];
 
 const FEATURE_ROWS = [
   {
     category: "Mock Interviews",
-    title: "Text, voice, and camera rounds with transparent scoring",
+    title: "Practise by text, voice, or video",
     description:
-      "Practise technical, HR, behavioral, and stress-test rounds tailored to your role and branch. Spoken responses are transcribed with Whisper and reviewed with pace, filler count, and rubric scores.",
-    status: "Live",
+      "Answer technical, HR, and behavioral questions tailored to your role. Get instant scores and simple tips on both your answer and how you delivered it.",
   },
   {
     category: "Coding Lab",
-    title: "In-browser DSA editor with isolated test validation",
+    title: "Practise coding right in your browser",
     description:
-      "Write solutions in Python, C, C++, Java, or JavaScript against sample and hidden test cases, paired with an AI coach that discusses edge cases and complexity without spoiling the answer.",
-    status: "Live",
+      "Solve placement problems in Python, C, C++, Java, or JavaScript, run test cases, and ask the AI coach for hints without giving away the answer.",
   },
   {
     category: "Project Defence",
-    title: "Defend the actual projects listed on your resume",
+    title: "Practise explaining your own projects",
     description:
-      "Face realistic panel follow-ups on architecture decisions, database trade-offs, failure handling, and your personal implementation contribution.",
-    status: "Live",
+      "Add your college project and answer the exact follow-up questions interviewers ask about how it works and what you built.",
   },
   {
-    category: "Resume & Learning",
-    title: "Core engineering subjects and resume gap checks",
+    category: "Resume & Study",
+    title: "Check your resume and revise key topics",
     description:
-      "Revise placement fundamentals across CS and core engineering branches, compare your PDF resume against job descriptions, and track weak categories automatically.",
-    status: "Live",
+      "Upload your PDF resume to spot missing skills for a job role, and revise placement subjects across CSE, IT, ECE, EEE, Mechanical, and Civil.",
   },
 ];
 
 const SUBJECT_STREAMS = [
   {
-    group: "Computer Science & IT",
-    topics: ["Data Structures & Algorithms", "DBMS & SQL", "Operating Systems", "Computer Networks", "OOP & Design"],
+    group: "CS & IT Subjects",
+    topics: ["Data Structures & Coding", "DBMS & SQL", "Operating Systems", "Computer Networks", "OOP Basics"],
   },
   {
-    group: "Core Engineering Branches",
-    topics: ["Electronics & Communication", "Electrical & Electronics", "Mechanical Engineering", "Civil Engineering"],
+    group: "Core Engineering",
+    topics: ["Electronics (ECE)", "Electrical (EEE)", "Mechanical", "Civil Engineering"],
   },
   {
-    group: "Placement Rounds",
-    topics: ["Technical Interviews", "HR & Behavioral (STAR)", "Project Defence", "Interview Stress Test"],
+    group: "Interview Rounds",
+    topics: ["Technical Rounds", "HR & Personal Questions", "Project Q&A", "Stress Test Practice"],
   },
 ];
 
@@ -192,40 +188,39 @@ export function LandingPage() {
       </header>
 
       <main>
-        <section className="pt-20 pb-20 sm:pt-28 sm:pb-24 px-4 sm:px-6">
+        <section className="pt-16 pb-16 sm:pt-24 sm:pb-20 px-4 sm:px-6">
           <div className="max-w-4xl mx-auto">
-            <h1 className="font-editorial text-5xl sm:text-6xl lg:text-[4.25rem] leading-[1.06] text-[var(--text-primary)] max-w-3xl">
-              Interview preparation, stripped of the guesswork.
+            <h1 className="font-editorial text-4xl sm:text-6xl leading-[1.08] text-[var(--text-primary)] max-w-2xl">
+              Practise for interviews with clear, honest feedback.
             </h1>
-            <p className="mt-6 text-base sm:text-lg text-[var(--text-secondary)] leading-relaxed max-w-xl">
-              PrepPilot is a calm, structured workspace where engineering students practise
-              technical, HR, and project interviews—and leave every session knowing exactly what to
-              improve next.
+            <p className="mt-5 text-base sm:text-lg text-[var(--text-secondary)] leading-relaxed max-w-xl">
+              Practise mock interviews, coding questions, and project Q&amp;A in one simple place—built
+              for college students and freshers getting ready for placements.
             </p>
 
-            <div className="mt-9 flex flex-wrap items-center gap-3">
+            <div className="mt-8 flex flex-wrap items-center gap-3">
               <Link to={user ? "/app" : "/register"} className="pp-btn-primary px-5 py-3 text-sm">
                 Start Practising
                 <ArrowRight className="w-4 h-4" />
               </Link>
               <a href="#features" className="pp-btn-secondary px-5 py-3 text-sm">
-                Explore Features
+                See What&apos;s Included
               </a>
             </div>
           </div>
         </section>
 
-        <section className="pb-20 sm:pb-28 px-4 sm:px-6 border-b border-[var(--border-subtle)]">
-          <div className="max-w-5xl mx-auto">
+        <section className="pb-18 sm:pb-24 px-4 sm:px-6 border-b border-[var(--border-subtle)]">
+          <div className="max-w-4xl mx-auto">
             <div className="flex items-center justify-between flex-wrap gap-3 mb-4">
               <span className="text-xs font-medium uppercase tracking-wider text-[var(--text-muted)]">
-                Inside the Workspace
+                Example Preview
               </span>
               <div className="flex items-center gap-5">
                 {(
                   [
-                    ["interview", "Interview Room"],
-                    ["defence", "Project Defence"],
+                    ["interview", "Mock Interview"],
+                    ["defence", "Project Q&A"],
                     ["coding", "Coding Lab"],
                   ] as const
                 ).map(([key, label]) => (
@@ -248,30 +243,30 @@ export function LandingPage() {
             <div className="pp-surface rounded-xl overflow-hidden">
               {preview === "interview" && (
                 <div className="grid grid-cols-1 md:grid-cols-12 divide-y md:divide-y-0 md:divide-x divide-[var(--border-subtle)]">
-                  <div className="md:col-span-7 p-6 sm:p-8 space-y-5">
+                  <div className="md:col-span-7 p-6 sm:p-7 space-y-4">
                     <div className="flex items-center justify-between text-xs text-[var(--text-muted)]">
-                      <span>Backend Developer • Question 2 of 3</span>
-                      <span className="font-mono-num">01:38</span>
+                      <span>Sample Question • Software Developer</span>
+                      <span className="font-mono-num">1 of 3</span>
                     </div>
                     <p className="text-base sm:text-lg font-medium leading-relaxed text-[var(--text-primary)]">
-                      &ldquo;When does adding a database index improve query latency, and when does
-                      it start hurting write throughput?&rdquo;
+                      &ldquo;Tell me about a project you built and one problem you solved while
+                      making it.&rdquo;
                     </p>
                     <div className="pt-4 border-t border-[var(--border-subtle)] space-y-1.5">
                       <div className="text-xs text-[var(--text-muted)]">
-                        Spoken transcript • 132 WPM • 1 filler word
+                        Your spoken answer • Clear pace • 1 filler word
                       </div>
                       <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
-                        &ldquo;B-tree indexes let PostgreSQL narrow lookups logarithmically instead
-                        of scanning the full table, but every insert or update also has to maintain
-                        those index pages...&rdquo;
+                        &ldquo;I built a notes-sharing app for my college class. At first searching
+                        notes was slow, so I added subject tags and a search bar so students could
+                        find files in seconds...&rdquo;
                       </p>
                     </div>
                   </div>
-                  <div className="md:col-span-5 p-6 sm:p-8 bg-[var(--bg-subtle)]/55 space-y-4">
+                  <div className="md:col-span-5 p-6 sm:p-7 bg-[var(--bg-subtle)]/55 space-y-4">
                     <div className="flex items-baseline justify-between">
                       <span className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                        Rubric Score
+                        Your Score
                       </span>
                       <span className="font-mono-num text-2xl font-semibold text-[var(--accent-primary)]">
                         8.2 / 10
@@ -279,10 +274,9 @@ export function LandingPage() {
                     </div>
                     <div className="space-y-2.5 pt-1">
                       {[
-                        ["Relevance & Accuracy", "8.5"],
-                        ["Technical Depth", "8.0"],
-                        ["Structure & Clarity", "8.5"],
-                        ["Delivery Pace", "7.8"],
+                        ["Clear Answer", "8.5"],
+                        ["Real Example", "8.0"],
+                        ["Speaking Pace", "8.0"],
                       ].map(([label, score]) => (
                         <div
                           key={label}
@@ -293,8 +287,8 @@ export function LandingPage() {
                         </div>
                       ))}
                     </div>
-                    <p className="text-xs text-[var(--text-secondary)] leading-relaxed pt-1">
-                      Suggestion: mention composite index column ordering and high-churn columns.
+                    <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+                      Tip: Mention how many classmates used the app to make your answer stronger.
                     </p>
                   </div>
                 </div>
@@ -302,24 +296,23 @@ export function LandingPage() {
 
               {preview === "defence" && (
                 <div className="grid grid-cols-1 md:grid-cols-12 divide-y md:divide-y-0 md:divide-x divide-[var(--border-subtle)]">
-                  <div className="md:col-span-7 p-6 sm:p-8 space-y-4">
+                  <div className="md:col-span-7 p-6 sm:p-7 space-y-4">
                     <div className="text-xs text-[var(--text-muted)]">
-                      Defending: Campus Placement Portal (Flask + PostgreSQL)
+                      Sample Project • College Attendance App
                     </div>
                     <p className="text-base sm:text-lg font-medium leading-relaxed">
-                      &ldquo;You run file uploads and AI evaluations synchronously in Flask. What
-                      breaks when 200 students submit during a mock drive, and what part did you
-                      implement personally?&rdquo;
+                      &ldquo;Why did you pick this tech stack for your project, and which features
+                      did you personally build?&rdquo;
                     </p>
                   </div>
-                  <div className="md:col-span-5 p-6 sm:p-8 bg-[var(--bg-subtle)]/55 space-y-3">
+                  <div className="md:col-span-5 p-6 sm:p-7 bg-[var(--bg-subtle)]/55 space-y-3">
                     <div className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                      Panel Focus
+                      What It Helps You Explain
                     </div>
                     <ul className="text-sm text-[var(--text-secondary)] space-y-2 pl-4 m-0 list-disc">
-                      <li>Architecture trade-off justification</li>
-                      <li>Failure handling & timeout strategy</li>
-                      <li>Clear individual contribution</li>
+                      <li>Why you chose your tools</li>
+                      <li>How your project works step by step</li>
+                      <li>Your own contribution to the team</li>
                     </ul>
                   </div>
                 </div>
@@ -327,28 +320,28 @@ export function LandingPage() {
 
               {preview === "coding" && (
                 <div className="grid grid-cols-1 md:grid-cols-12 divide-y md:divide-y-0 md:divide-x divide-[var(--border-subtle)]">
-                  <div className="md:col-span-5 p-6 sm:p-8 space-y-3">
+                  <div className="md:col-span-5 p-6 sm:p-7 space-y-3">
                     <div className="text-xs text-[var(--text-muted)]">
-                      Graphs • Medium • Python 3
+                      Arrays • Easy • Python
                     </div>
-                    <div className="text-base font-semibold">Course Schedule Order</div>
+                    <div className="text-base font-semibold">Two Sum</div>
                     <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
-                      Return a valid topological order for n courses with prerequisites, or an empty
-                      array when a cycle prevents completion.
+                      Given a list of numbers and a target sum, return the positions of the two
+                      numbers that add up to the target.
                     </p>
                   </div>
-                  <div className="md:col-span-7 p-6 sm:p-8 bg-[#12161b] text-[#e5e7eb] font-mono-num text-xs leading-relaxed">
+                  <div className="md:col-span-7 p-6 sm:p-7 bg-[#12161b] text-[#e5e7eb] font-mono-num text-xs leading-relaxed">
                     <div className="text-[#9ca3af] mb-3 flex justify-between">
                       <span>solution.py</span>
-                      <span className="text-[#34d399]">Sample tests: 4 / 4 passed</span>
+                      <span className="text-[#34d399]">All sample tests passed</span>
                     </div>
                     <pre className="overflow-x-auto m-0">
-{`def find_order(n: int, prereqs: list[list[int]]) -> list[int]:
-    indegree = [0] * n
-    graph = [[] for _ in range(n)]
-    for dest, src in prereqs:
-        graph[src].append(dest)
-        indegree[dest] += 1`}
+{`def two_sum(nums, target):
+    seen = {}
+    for i, num in enumerate(nums):
+        if target - num in seen:
+            return [seen[target - num], i]
+        seen[num] = i`}
                     </pre>
                   </div>
                 </div>
@@ -359,15 +352,15 @@ export function LandingPage() {
 
         <section
           id="how-it-works"
-          className="py-20 sm:py-24 px-4 sm:px-6 border-b border-[var(--border-subtle)] scroll-mt-16"
+          className="py-18 sm:py-22 px-4 sm:px-6 border-b border-[var(--border-subtle)] scroll-mt-16"
         >
-          <div className="max-w-5xl mx-auto">
-            <div className="max-w-xl mb-14">
+          <div className="max-w-4xl mx-auto">
+            <div className="max-w-xl mb-12">
               <div className="text-xs font-medium uppercase tracking-wider text-[var(--accent-primary)]">
-                How PrepPilot Works
+                How It Works
               </div>
               <h2 className="font-editorial text-3xl sm:text-4xl mt-2">
-                A simple rhythm you can stick with every week.
+                Four simple steps to get interview-ready.
               </h2>
             </div>
 
@@ -375,23 +368,23 @@ export function LandingPage() {
               {[
                 {
                   num: "01",
-                  title: "Set your target",
-                  body: "Pick your engineering branch, target role, and interview round in under a minute.",
+                  title: "Pick your goal",
+                  body: "Choose your branch, target role, and interview type in seconds.",
                 },
                 {
                   num: "02",
-                  title: "Answer naturally",
-                  body: "Respond by text, voice, or camera inside a quiet, timed interview room.",
+                  title: "Answer your way",
+                  body: "Type your answer, speak into your mic, or practise on camera.",
                 },
                 {
                   num: "03",
-                  title: "Read clear feedback",
-                  body: "Review 0–10 rubric scores, speaking pace, filler words, and specific gaps.",
+                  title: "Get clear tips",
+                  body: "See your score, speaking speed, and simple advice on what to improve.",
                 },
                 {
                   num: "04",
-                  title: "Track real growth",
-                  body: "Save every session privately, export PDF reports, and revisit weak subjects.",
+                  title: "See your progress",
+                  body: "Save past rounds privately, download PDF reports, and improve each week.",
                 },
               ].map((step) => (
                 <div key={step.num} className="pt-5 border-t border-[var(--border-strong)] space-y-2">
@@ -406,15 +399,15 @@ export function LandingPage() {
 
         <section
           id="features"
-          className="py-20 sm:py-24 px-4 sm:px-6 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] scroll-mt-16"
+          className="py-18 sm:py-22 px-4 sm:px-6 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] scroll-mt-16"
         >
-          <div className="max-w-5xl mx-auto">
-            <div className="max-w-xl mb-12">
+          <div className="max-w-4xl mx-auto">
+            <div className="max-w-xl mb-10">
               <div className="text-xs font-medium uppercase tracking-wider text-[var(--accent-primary)]">
-                Main Features
+                Features
               </div>
               <h2 className="font-editorial text-3xl sm:text-4xl mt-2">
-                Focused tools for every placement stage.
+                Everything you need for placements, kept simple.
               </h2>
             </div>
 
@@ -422,15 +415,12 @@ export function LandingPage() {
               {FEATURE_ROWS.map((row) => (
                 <div
                   key={row.category}
-                  className="py-7 grid grid-cols-1 md:grid-cols-12 gap-3 md:gap-8 items-baseline"
+                  className="py-6 grid grid-cols-1 md:grid-cols-12 gap-2 md:gap-8 items-baseline"
                 >
-                  <div className="md:col-span-3 flex items-center gap-2.5">
+                  <div className="md:col-span-3">
                     <span className="text-sm font-semibold">{row.category}</span>
-                    {row.status === "Live" && (
-                      <span className="pp-badge pp-badge-accent text-[11px]">Live</span>
-                    )}
                   </div>
-                  <div className="md:col-span-9 space-y-1.5">
+                  <div className="md:col-span-9 space-y-1">
                     <h3 className="text-base font-medium text-[var(--text-primary)]">{row.title}</h3>
                     <p className="text-sm text-[var(--text-secondary)] leading-relaxed max-w-2xl">
                       {row.description}
@@ -440,9 +430,9 @@ export function LandingPage() {
               ))}
             </div>
 
-            <div className="mt-14 grid grid-cols-1 md:grid-cols-3 gap-8">
+            <div className="mt-12 grid grid-cols-1 sm:grid-cols-3 gap-8">
               {SUBJECT_STREAMS.map((stream) => (
-                <div key={stream.group} className="space-y-3">
+                <div key={stream.group} className="space-y-2.5">
                   <div className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
                     {stream.group}
                   </div>
@@ -459,35 +449,35 @@ export function LandingPage() {
 
         <section
           id="students"
-          className="py-20 sm:py-24 px-4 sm:px-6 border-b border-[var(--border-subtle)] scroll-mt-16"
+          className="py-18 sm:py-22 px-4 sm:px-6 border-b border-[var(--border-subtle)] scroll-mt-16"
         >
-          <div className="max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+          <div className="max-w-4xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
             <div className="lg:col-span-5 space-y-3">
               <div className="text-xs font-medium uppercase tracking-wider text-[var(--accent-primary)]">
-                Who It Is For
+                For Students
               </div>
               <h2 className="font-editorial text-3xl sm:text-4xl">
-                Built around how engineering students actually prepare.
+                Built for college students and freshers.
               </h2>
               <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
-                Whether you are preparing for summer internships, final-year campus placements, or
-                your first off-campus role, PrepPilot respects your time and privacy.
+                Whether you are preparing for internships, campus placements, or your first job,
+                PrepPilot keeps practice calm and straightforward.
               </p>
             </div>
 
             <div className="lg:col-span-7 divide-y divide-[var(--border-subtle)] border-t border-[var(--border-subtle)]">
               {[
                 {
-                  title: "B.Tech students across branches",
-                  body: "Tailored beyond CSE to support ECE, EEE, Mechanical, Civil, and custom graduate job roles.",
+                  title: "Works for all engineering branches",
+                  body: "Covers CSE, IT, ECE, EEE, Mechanical, Civil, and general fresher job roles.",
                 },
                 {
-                  title: "Honest feedback, zero gimmicks",
-                  body: "We measure speech pace, filler words, and camera framing—never speculative facial emotion or personality scores.",
+                  title: "Helpful feedback, no gimmicks",
+                  body: "Focuses on your answers, speaking speed, filler words, and framing—never fake emotion scores.",
                 },
                 {
-                  title: "Private accounts and real metrics",
-                  body: "Your sessions stay private, and your dashboard shows only scores earned from interviews you actually finished.",
+                  title: "Private and yours alone",
+                  body: "Only you can see your practice sessions, resumes, and scores, and nothing is ever made up.",
                 },
               ].map((item) => (
                 <div key={item.title} className="py-5 space-y-1">
