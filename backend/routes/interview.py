@@ -1,7 +1,5 @@
 from collections import OrderedDict
 import json
-import os
-import tempfile
 import threading
 import uuid
 from flask import Blueprint, current_app, g, jsonify, request, send_from_directory
@@ -18,16 +16,17 @@ from backend.services.ai_service import (
     generate_overall_interview_summary,
     transcribe_media_file,
 )
-from backend.services.media_service import generate_presenter_video_file
+from backend.services.media_service import (
+    cleanup_temp_file,
+    generate_presenter_video_file,
+    save_validated_media_upload,
+)
 
 interview_bp = Blueprint("interview", __name__)
 
 MAX_CACHED_JOBS = 100
 _analysis_jobs: OrderedDict[str, dict] = OrderedDict()
 _jobs_lock = threading.Lock()
-
-ALLOWED_MEDIA_EXTENSIONS = {".webm", ".wav", ".mp3", ".m4a", ".ogg", ".mp4"}
-
 
 def _store_job(job_id: str, payload: dict):
     with _jobs_lock:
@@ -62,17 +61,24 @@ def _parse_optional_float(raw) -> float | None:
         return None
 
 
-def _save_temp_media(file_storage) -> tuple[str | None, str | None]:
-    filename = secure_filename(file_storage.filename or "recording.webm")
-    ext = os.path.splitext(filename)[1].lower() or ".webm"
-    if ext not in ALLOWED_MEDIA_EXTENSIONS:
-        ext = ".webm"
-    try:
-        with tempfile.NamedTemporaryFile(delete=False, suffix=ext) as tmp:
-            file_storage.save(tmp.name)
-            return tmp.name, None
-    except Exception as exc:
-        return None, f"Failed to read uploaded recording: {exc}"
+def _is_media_client_error(message: str | None) -> bool:
+    if not message:
+        return False
+    lowered = message.lower()
+    return any(
+        token in lowered
+        for token in (
+            "unsupported or invalid audio",
+            "audio recording is empty",
+            "audio recording is too short",
+            "exceeds the 25 mb",
+            "could not be transcribed because the media stream was invalid",
+        )
+    )
+
+
+def _save_temp_media(file_storage) -> tuple[dict | None, str | None]:
+    return save_validated_media_upload(file_storage)
 
 
 @interview_bp.route("/generate", methods=["POST"])
@@ -143,21 +149,22 @@ def evaluate_audio():
     if not audio_file:
         return jsonify({"status": "error", "message": "No audio recording received."}), 400
 
-    tmp_path, err = _save_temp_media(audio_file)
-    if err or not tmp_path:
+    media_info, err = _save_temp_media(audio_file)
+    if err or not media_info:
         return jsonify({"status": "error", "message": err or "Invalid audio file."}), 400
 
     try:
-        transcript, t_err = transcribe_media_file(tmp_path)
+        transcript, t_err = transcribe_media_file(
+            media_info["path"],
+            filename=media_info["filename"],
+            content_type=media_info["mime_type"],
+        )
     finally:
-        if os.path.exists(tmp_path):
-            try:
-                os.unlink(tmp_path)
-            except OSError:
-                pass
+        cleanup_temp_file(media_info["path"])
 
     if t_err or transcript is None:
-        return jsonify({"status": "error", "message": t_err or "Transcription failed."}), 503
+        status_code = 400 if _is_media_client_error(t_err) else 503
+        return jsonify({"status": "error", "message": t_err or "Transcription failed."}), status_code
 
     evaluation = evaluate_interview_answer(
         question=question,
@@ -193,21 +200,22 @@ def evaluate_video():
     if not video_file:
         return jsonify({"status": "error", "message": "No video recording received."}), 400
 
-    tmp_path, err = _save_temp_media(video_file)
-    if err or not tmp_path:
+    media_info, err = _save_temp_media(video_file)
+    if err or not media_info:
         return jsonify({"status": "error", "message": err or "Invalid video file."}), 400
 
     try:
-        transcript, t_err = transcribe_media_file(tmp_path)
+        transcript, t_err = transcribe_media_file(
+            media_info["path"],
+            filename=media_info["filename"],
+            content_type=media_info["mime_type"],
+        )
     finally:
-        if os.path.exists(tmp_path):
-            try:
-                os.unlink(tmp_path)
-            except OSError:
-                pass
+        cleanup_temp_file(media_info["path"])
 
     if t_err or transcript is None:
-        return jsonify({"status": "error", "message": t_err or "Transcription failed."}), 503
+        status_code = 400 if _is_media_client_error(t_err) else 503
+        return jsonify({"status": "error", "message": t_err or "Transcription failed."}), status_code
 
     evaluation = evaluate_interview_answer(
         question=question,
@@ -260,20 +268,21 @@ def evaluate_audio_quick():
     if not audio_file:
         return jsonify({"status": "error", "message": "No audio"}), 400
 
-    tmp_path, err = _save_temp_media(audio_file)
-    if err or not tmp_path:
+    media_info, err = _save_temp_media(audio_file)
+    if err or not media_info:
         return jsonify({"status": "error", "message": err or "Invalid audio"}), 400
     try:
-        transcript, t_err = transcribe_media_file(tmp_path)
+        transcript, t_err = transcribe_media_file(
+            media_info["path"],
+            filename=media_info["filename"],
+            content_type=media_info["mime_type"],
+        )
     finally:
-        if os.path.exists(tmp_path):
-            try:
-                os.unlink(tmp_path)
-            except OSError:
-                pass
+        cleanup_temp_file(media_info["path"])
 
     if t_err or transcript is None:
-        return jsonify({"status": "error", "message": t_err or "Transcription failed"}), 503
+        status_code = 400 if _is_media_client_error(t_err) else 503
+        return jsonify({"status": "error", "message": t_err or "Transcription failed"}), status_code
 
     metrics = analyze_speech_metrics(transcript)
     quick_feedback = (
@@ -308,20 +317,21 @@ def evaluate_video_quick():
     if not video_file:
         return jsonify({"status": "error", "message": "No video"}), 400
 
-    tmp_path, err = _save_temp_media(video_file)
-    if err or not tmp_path:
+    media_info, err = _save_temp_media(video_file)
+    if err or not media_info:
         return jsonify({"status": "error", "message": err or "Invalid video"}), 400
     try:
-        transcript, t_err = transcribe_media_file(tmp_path)
+        transcript, t_err = transcribe_media_file(
+            media_info["path"],
+            filename=media_info["filename"],
+            content_type=media_info["mime_type"],
+        )
     finally:
-        if os.path.exists(tmp_path):
-            try:
-                os.unlink(tmp_path)
-            except OSError:
-                pass
+        cleanup_temp_file(media_info["path"])
 
     if t_err or transcript is None:
-        return jsonify({"status": "error", "message": t_err or "Transcription failed"}), 503
+        status_code = 400 if _is_media_client_error(t_err) else 503
+        return jsonify({"status": "error", "message": t_err or "Transcription failed"}), status_code
 
     metrics = analyze_speech_metrics(transcript)
     quick_feedback = (

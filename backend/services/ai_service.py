@@ -3,7 +3,13 @@ import os
 import random
 import re
 from flask import current_app
-from openai import OpenAI
+from openai import BadRequestError, OpenAI
+from backend.services.media_service import (
+    MAX_TRANSCRIPTION_BYTES,
+    MIN_TRANSCRIPTION_BYTES,
+    SUPPORTED_FORMATS_LABEL,
+    detect_media_format,
+)
 
 _client_cache: dict[str, OpenAI] = {}
 
@@ -218,21 +224,59 @@ def generate_interview_question(
     return _select_fallback_question(role, category, branch, used_list), False
 
 
-def transcribe_media_file(file_path: str) -> tuple[str | None, str | None]:
+def transcribe_media_file(
+    file_path: str,
+    filename: str | None = None,
+    content_type: str | None = None,
+) -> tuple[str | None, str | None]:
+    if not file_path or not os.path.exists(file_path):
+        return None, "Audio recording file was not found on the server."
+
+    file_size = os.path.getsize(file_path)
+    if file_size == 0:
+        return None, "Audio recording is empty. Please speak into your microphone and record again."
+    if file_size < MIN_TRANSCRIPTION_BYTES:
+        return None, "Audio recording is too short or incomplete to transcribe. Please record for at least 1-2 seconds."
+    if file_size > MAX_TRANSCRIPTION_BYTES:
+        return None, "Recording exceeds the 25 MB transcription limit. Please record a shorter answer."
+
+    with open(file_path, "rb") as probe_fh:
+        header = probe_fh.read(64)
+
+    declared_ext = os.path.splitext(filename or file_path)[1].lower()
+    detected = detect_media_format(header, declared_ext=declared_ext, declared_mime=content_type or "")
+    if detected is None:
+        return (
+            None,
+            f"Unsupported or invalid audio file format. Supported formats: {SUPPORTED_FORMATS_LABEL}.",
+        )
+
+    resolved_ext, resolved_mime = detected
+    upload_filename = f"recording{resolved_ext}"
+
     client = get_openai_client()
     if client is None:
         return None, "OpenAI API key is not configured on the server. Set OPENAI_API_KEY in .env to enable Whisper speech-to-text."
+
     try:
         with open(file_path, "rb") as audio_fh:
             transcript = client.audio.transcriptions.create(
                 model="whisper-1",
-                file=audio_fh,
+                file=(upload_filename, audio_fh, resolved_mime),
                 response_format="text",
                 language="en",
             )
         return str(transcript).strip(), None
-    except Exception as exc:
-        return None, f"Audio transcription failed: {exc}"
+    except BadRequestError:
+        return (
+            None,
+            "Audio recording could not be transcribed because the media stream was invalid or unreadable. Please record again and speak clearly for at least 2 seconds.",
+        )
+    except Exception:
+        return (
+            None,
+            "Audio transcription service is temporarily unavailable. Please try again or switch to Text mode.",
+        )
 
 
 def _format_evaluation_text(evaluation: dict, mode: str) -> str:

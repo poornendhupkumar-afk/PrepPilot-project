@@ -99,6 +99,43 @@ function formatTimer(totalSec: number): string {
   return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
 }
 
+const MAX_WHISPER_UPLOAD_BYTES = 25 * 1024 * 1024;
+
+function selectSupportedRecordingMime(mode: InterviewMode): string {
+  if (typeof MediaRecorder === "undefined" || typeof MediaRecorder.isTypeSupported !== "function") {
+    return "";
+  }
+  const candidates =
+    mode === "video"
+      ? [
+          "video/webm;codecs=vp8,opus",
+          "video/webm;codecs=vp9,opus",
+          "video/webm",
+          "video/mp4",
+        ]
+      : [
+          "audio/webm;codecs=opus",
+          "audio/webm",
+          "audio/mp4",
+          "audio/ogg;codecs=opus",
+          "audio/ogg",
+        ];
+  return candidates.find((candidate) => MediaRecorder.isTypeSupported(candidate)) || "";
+}
+
+function resolveExtensionForMime(mimeType: string): string | null {
+  const base = (mimeType || "").split(";")[0].trim().toLowerCase();
+  if (!base) return null;
+  if (base === "audio/webm" || base === "video/webm") return ".webm";
+  if (base === "audio/mp4" || base === "video/mp4") return ".mp4";
+  if (base === "audio/m4a" || base === "audio/x-m4a") return ".m4a";
+  if (base === "audio/ogg" || base === "video/ogg") return ".ogg";
+  if (base === "audio/wav" || base === "audio/wave" || base === "audio/x-wav") return ".wav";
+  if (base === "audio/mpeg" || base === "audio/mp3") return ".mp3";
+  if (base === "audio/flac") return ".flac";
+  return null;
+}
+
 function avgPoint(pts: Array<{ x: number; y: number }>) {
   const sum = pts.reduce((acc, p) => ({ x: acc.x + p.x, y: acc.y + p.y }), { x: 0, y: 0 });
   return { x: sum.x / pts.length, y: sum.y / pts.length };
@@ -148,6 +185,7 @@ export function MockInterviewPage({ guestMode = false }: { guestMode?: boolean }
   const usedQuestionsRef = useRef<string[]>([]);
   const mediaStreamRef = useRef<MediaStream | null>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const recordingMimeRef = useRef<string>("");
   const recordedChunksRef = useRef<Blob[]>([]);
   const videoPreviewRef = useRef<HTMLVideoElement | null>(null);
   const answerStartedAtRef = useRef<number>(Date.now());
@@ -189,6 +227,9 @@ export function MockInterviewPage({ guestMode = false }: { guestMode?: boolean }
         // ignore recorder stop errors
       }
     }
+    mediaRecorderRef.current = null;
+    recordedChunksRef.current = [];
+    recordingMimeRef.current = "";
     if (mediaStreamRef.current) {
       mediaStreamRef.current.getTracks().forEach((track) => track.stop());
       mediaStreamRef.current = null;
@@ -378,6 +419,15 @@ export function MockInterviewPage({ guestMode = false }: { guestMode?: boolean }
       return;
     }
 
+    if (typeof MediaRecorder === "undefined") {
+      setMediaError(
+        "Audio/video recording is not supported in this browser. Switch to Text mode or use a modern browser."
+      );
+      return;
+    }
+
+    stopMediaHardware();
+
     try {
       const constraints: MediaStreamConstraints =
         mode === "video"
@@ -395,25 +445,37 @@ export function MockInterviewPage({ guestMode = false }: { guestMode?: boolean }
         await videoPreviewRef.current.play();
       }
 
-      const preferredMime =
-        mode === "video"
-          ? MediaRecorder.isTypeSupported("video/webm;codecs=vp9,opus")
-            ? "video/webm;codecs=vp9,opus"
-            : "video/webm"
-          : MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
-            ? "audio/webm;codecs=opus"
-            : "audio/webm";
+      const preferredMime = selectSupportedRecordingMime(mode);
+      const recorderOptions: MediaRecorderOptions = {
+        audioBitsPerSecond: 64000,
+        ...(mode === "video" ? { videoBitsPerSecond: 500000 } : {}),
+        ...(preferredMime ? { mimeType: preferredMime } : {}),
+      };
 
-      const recorder = new MediaRecorder(stream, { mimeType: preferredMime });
+      let recorder: MediaRecorder;
+      try {
+        recorder = new MediaRecorder(stream, recorderOptions);
+      } catch {
+        recorder = preferredMime
+          ? new MediaRecorder(stream, { mimeType: preferredMime })
+          : new MediaRecorder(stream);
+      }
+
+      recordingMimeRef.current = recorder.mimeType || preferredMime;
       recordedChunksRef.current = [];
       recorder.ondataavailable = (ev) => {
-        if (ev.data.size > 0) recordedChunksRef.current.push(ev.data);
+        if (ev.data && ev.data.size > 0) {
+          if (!recordingMimeRef.current && ev.data.type) {
+            recordingMimeRef.current = ev.data.type;
+          }
+          recordedChunksRef.current.push(ev.data);
+        }
       };
 
       mediaRecorderRef.current = recorder;
       answerStartedAtRef.current = Date.now();
       resetFrameStats();
-      recorder.start(250);
+      recorder.start();
       setIsRecording(true);
 
       try {
@@ -635,22 +697,45 @@ export function MockInterviewPage({ guestMode = false }: { guestMode?: boolean }
     const durationSec = Math.max(1, Math.round((Date.now() - answerStartedAtRef.current) / 1000));
     const presentationMetrics = collectPresentationMetrics();
 
-    const stoppedBlob = await new Promise<Blob>((resolve) => {
-      recorder.onstop = () => {
-        const mime = mode === "video" ? "video/webm" : "audio/webm";
-        resolve(new Blob(recordedChunksRef.current, { type: mime }));
+    const stoppedResult = await new Promise<{ blob: Blob; mimeType: string }>((resolve) => {
+      const buildResult = () => {
+        const chunks = recordedChunksRef.current;
+        const detectedMime = (
+          recorder.mimeType ||
+          chunks.find((c) => c.type)?.type ||
+          recordingMimeRef.current ||
+          ""
+        ).trim();
+        const blob = new Blob(chunks, detectedMime ? { type: detectedMime } : undefined);
+        resolve({ blob, mimeType: detectedMime });
       };
+      recorder.onstop = buildResult;
       if (recorder.state !== "inactive") {
         recorder.stop();
       } else {
-        resolve(new Blob(recordedChunksRef.current));
+        buildResult();
       }
     });
 
+    const stoppedBlob = stoppedResult.blob;
+    const actualMime = stoppedResult.mimeType || stoppedBlob.type || "";
     stopMediaHardware();
 
     if (stoppedBlob.size < 500) {
-      setMediaError("Recording was empty. Please speak clearly and record again.");
+      setMediaError("Recording was empty or too short. Please speak clearly for at least 2 seconds and record again.");
+      return;
+    }
+
+    if (stoppedBlob.size > MAX_WHISPER_UPLOAD_BYTES) {
+      setMediaError("Recording exceeds the 25 MB transcription limit. Please record a shorter answer.");
+      return;
+    }
+
+    const resolvedExt = resolveExtensionForMime(actualMime);
+    if (actualMime && !resolvedExt) {
+      setMediaError(
+        `Your browser recorded an unsupported format (${actualMime.split(";")[0]}). Please try Chrome, Edge, or Firefox, or switch to Text mode.`
+      );
       return;
     }
 
@@ -658,7 +743,10 @@ export function MockInterviewPage({ guestMode = false }: { guestMode?: boolean }
     try {
       const formData = new FormData();
       const fieldName = mode === "video" ? "video" : "audio";
-      formData.append(fieldName, stoppedBlob, `answer_${currentIndex + 1}.webm`);
+      const uploadName = resolvedExt
+        ? `answer_${currentIndex + 1}${resolvedExt}`
+        : `answer_${currentIndex + 1}`;
+      formData.append(fieldName, stoppedBlob, uploadName);
       formData.append("question", currentQuestion);
       formData.append("role", activeRole);
       formData.append("category", category);
